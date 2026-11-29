@@ -115,6 +115,8 @@
   .auth-remember small{display:block; font-size:11.5px; font-weight:500; color:var(--faint); line-height:1.5}
   .userid-wrap{display:flex; align-items:center; gap:0; border:1px solid var(--border-soft); border-radius:11px; background:var(--surface-3); overflow:hidden}
   .userid-wrap .at{flex:none; padding:0 4px 0 12px; font-size:16px; font-weight:900; color:var(--pink)}
+  .userid-wrap .domain{flex:none; padding:0 2px 0 12px; font-size:13.5px; font-weight:800; color:var(--dim)}
+  .userid-wrap.invalid .domain{color:#c81e4a}
   .userid-wrap input{flex:1; min-width:0; border:none !important; background:transparent !important; border-radius:0 !important; padding-left:2px !important}
   .userid-preview{margin:7px 0 0; font-size:12.5px; font-weight:700; color:var(--dim); overflow-wrap:anywhere}
   .userid-preview b{color:var(--pink)}
@@ -448,6 +450,9 @@
      tag is placed in the slot, it carries an affiliate banner
      built from that profile's own songs / name. */
   .pv-ad{margin:14px 14px 4px; background:#fff; color:#3a1026; border:1.5px solid #e8c9da; border-radius:16px; box-shadow:0 8px 18px rgba(62,20,42,.07); padding:12px 12px 12px; text-align:left}
+  /* 公開プロフィールページの上部広告はプロフィールカード（.pv）の
+     外・見出し行の上に置くので、左右はカードの端に揃える。 */
+  #publicProfileAdTop .pv-ad{margin:14px 0 6px}
   .pv-ad .top-ad-head{margin-bottom:8px}
   .pv-ad .top-ad-label{color:#6b4356}
   .pv-ad .pr-badge{background:#e563ac}
@@ -1471,6 +1476,19 @@
           <div id="snsList"></div>
         </section>
 
+        <section class="fcard" aria-label="プロフィールID（URL）">
+          <h2>プロフィールID（URL）</h2>
+          <p class="sub">この推しの公開URLに使うIDです。推しごとに別々のIDを設定できます。</p>
+          <div class="field">
+            <label for="f-profile-slug">プロフィールID<span class="req">必須</span></label>
+            <div class="userid-wrap" id="profileSlugWrap"><span class="domain" aria-hidden="true">oshilink.com/</span><input type="text" id="f-profile-slug" placeholder="例：sena_yu" spellcheck="false" lang="en" inputmode="text" autocapitalize="none" autocorrect="off" pattern="[A-Za-z0-9_-]*" aria-describedby="profileSlugHint profileSlugError profileSlugPreview" /></div>
+            <p class="hint" id="profileSlugHint">ローマ字（半角英数字）と「_」「-」だけ使えます。3〜20文字で、最初の文字は半角英数字にしてください。他の人のプロフィールや、自分の他のプロフィールと同じIDは使えません。</p>
+            <p class="userid-error" id="profileSlugError" role="alert" hidden></p>
+            <p class="userid-preview" id="profileSlugPreview">この推しのURL：oshilink.com<b>/ ―――</b></p>
+            <p class="hint">あとから変更もできますが、変更するとURLが変わり、前のURLは使えなくなります。</p>
+          </div>
+        </section>
+
         <section class="fcard" aria-label="公開設定">
           <h2>公開設定</h2>
           <p class="sub">この推しプロフィールを誰が見られるかを選べます。プロフィールごとに保存され、あとからいつでも変更できます。</p>
@@ -1753,13 +1771,6 @@
         <input type="text" id="reg-name" placeholder="例：さや" autocomplete="nickname" />
       </div>
       <div class="field">
-        <label for="reg-userid">ユーザーID<span class="req">必須</span></label>
-        <div class="userid-wrap" id="regUseridWrap"><span class="at" aria-hidden="true">@</span><input type="text" id="reg-userid" placeholder="saya" autocomplete="username" spellcheck="false" lang="en" inputmode="text" autocapitalize="none" autocorrect="off" pattern="[A-Za-z0-9_-]*" aria-describedby="regUseridHint regUseridError regUseridPreview" /></div>
-        <p class="hint" id="regUseridHint">ローマ字（半角英数字）と「_」「-」だけ使えます。3〜20文字で、最初の文字は半角英数字にしてください。日本語・全角文字・その他の記号は使えません。あなたのページのURL（推しLink/@ユーザーID）にそのまま使われます。あとから変更はできません。</p>
-        <p class="userid-error" id="regUseridError" role="alert" hidden></p>
-        <p class="userid-preview" id="regUseridPreview">あなたのURL：推しLink<b>/@ ―――</b></p>
-      </div>
-      <div class="field">
         <label for="reg-email">メールアドレス<span class="req">必須</span></label>
         <input type="email" id="reg-email" placeholder="例：saya@example.com" autocomplete="email" />
       </div>
@@ -1772,6 +1783,7 @@
         <label for="reg-password2">パスワード（確認）<span class="req">必須</span></label>
         <input type="password" id="reg-password2" placeholder="もう一度入力" autocomplete="new-password" />
       </div>
+      <p class="hint">推しプロフィールのURLに使う「プロフィールID」は、アカウント登録時ではなく、プロフィールを作るときに推しごとに設定します。</p>
       <label class="auth-remember"><input type="checkbox" id="reg-remember" checked /><span>登録後、ログイン状態を保存する<small>オンにすると、この端末では次回からログインしたまま使えます（30日間）。</small></span></label>
       <button type="submit" class="btn-save">アカウントを作成する</button>
       <p class="auth-switch">アカウントがある方は <button type="button" id="authToLogin">ログインへ</button></p>
@@ -1798,7 +1810,7 @@
         <div class="account-meta" id="mpAccountMeta"></div>
       </div>
     </div>
-    <p class="account-url"><b>あなたのページのURL</b><span id="mpAccountUrl">推しLink/@ ―――</span></p>
+    <p class="account-url"><b>プロフィールのURL</b><span id="mpAccountUrl">oshilink.com/ ―――（プロフィール作成時に設定します）</span></p>
     <div class="mypage-item-actions">
       <button type="button" class="mypage-btn mypage-btn-primary" id="btnLoginMypage" hidden>ログイン / 新規登録</button>
       <button type="button" class="mypage-btn" id="btnEditProfile" hidden>プロフィールを編集</button>
@@ -2008,6 +2020,10 @@
 </div>
 
 <div class="sub-wrap" id="publicProfileView" hidden>
+  <!-- 広告枠（上部）: 公開プロフィールページでは見出し行より上
+       （サイトヘッダーの直下）に置く。中身は showPublicProfilePage
+       が profileAdSlotHtml で埋める。 -->
+  <div id="publicProfileAdTop"></div>
   <div class="ed-top">
     <button type="button" class="btn-back" data-back-home>← トップへもどる</button>
     <h1 id="publicProfileTitle">推しプロフィール</h1>
@@ -2726,6 +2742,7 @@
     designColor: "#ef6aa5",   // STEP 1 design color (default: current pink)
     designColorPicked: false,
     visibility: "private",    // 公開設定: "public" (公開) / "limited" (限定公開) / "private" (非公開). Default is 非公開 so a work-in-progress is never published by accident.
+    profileSlug: "",          // プロフィールID（公開URL oshilink.com/<ID>）: 推しごとに設定する。このプロフィール専用の値で、アカウントの登録IDとは独立。
     profileImg: "",
     profileRights: false,     // プロフィール画像の権利・許可を確認したか
     points: {},        // tag -> text
@@ -3560,15 +3577,16 @@
   function hasShareUrl(){
     return /^https?:\/\//i.test(String(SHARE_URL_BASE || "").trim());
   }
-  /* 共有用URL: そのプロフィールに slug（ユーザーID）がある場合は
-     SHARE_URL_BASE + "?u=" + slug の形にする（公開プロフィール
-     ページがその slug で開く）。slug が無い場合は SHARE_URL_BASE
-     のみを返す。第2引数 slugOverride を渡したときはその slug
-     だけを使う（他人の公開プロフィールを表示中など）。省略した
-     ときは、自分のプロフィール向けにログイン中のユーザーIDと
-     編集中エントリの slug（"sb-<slug>" 形式のID）から自動で
-     補う。すべての共有経路（コピー・X・LINE・QR）はこの関数を
-     通るので、URLの形はここで一元管理する。 */
+  /* 共有用URL: そのプロフィールに slug（プロフィールID）が
+     ある場合は SHARE_URL_BASE + "?u=" + slug の形にする
+     （公開プロフィールページがその slug で開く）。slug が
+     無い場合は SHARE_URL_BASE のみを返す。第2引数
+     slugOverride を渡したときはその slug だけを使う（他人
+     の公開プロフィールを表示中など）。省略したときは、自分
+     のプロフィール向けに編集中プロフィール自身のID
+     （ownProfileSlug）から自動で補う。すべての共有経路
+     （コピー・X・LINE・QR）はこの関数を通るので、URLの形
+     はここで一元管理する。 */
   function getShareUrl(nameOverride, slugOverride){
     if(!hasShareUrl()) return "";
     var base = String(SHARE_URL_BASE).trim();
@@ -3576,13 +3594,9 @@
     if(typeof slugOverride !== "undefined"){
       slug = String(slugOverride || "").trim();
     } else {
-      try {
-        var u = (typeof Auth !== "undefined" && Auth && typeof Auth.currentUser === "function") ? Auth.currentUser() : null;
-        if(u && u.userId) slug = String(u.userId).trim();
-      } catch(e){}
-      if(!slug && typeof currentEditingId === "string" && currentEditingId.indexOf("sb-") === 0){
-        slug = currentEditingId.slice(3);
-      }
+      /* 自分のプロフィール向け: 編集中プロフィール自身のID
+         （プロフィールごとに設定した slug）を使う。 */
+      slug = (typeof ownProfileSlug === "function") ? ownProfileSlug() : "";
     }
     slug = slug.replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
     if(slug){
@@ -3603,14 +3617,7 @@
   var CARD_SHARE_BASE = "https://oshilink.com/";
   var CARD_SHARE_ENABLED = true;
   function cardSlug(){
-    var slug = "";
-    try {
-      var u = (typeof Auth !== "undefined" && Auth && typeof Auth.currentUser === "function") ? Auth.currentUser() : null;
-      if(u && u.userId) slug = String(u.userId).trim();
-    } catch(e){}
-    if(!slug && typeof currentEditingId === "string" && currentEditingId.indexOf("sb-") === 0){
-      slug = currentEditingId.slice(3);
-    }
+    var slug = (typeof ownProfileSlug === "function") ? ownProfileSlug() : "";
     return slug.replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
   }
   function getCardShareUrl(){
@@ -4200,6 +4207,12 @@
       /* A brand-new profile starts 非公開 (the safe default). */
       state.visibility = "private";
       syncProfileVisibilityUI();
+      /* A brand-new profile has no ID yet: the field starts
+         blank (openEditor may pre-fill the account's registered
+         ID as a candidate for the first profile afterwards). */
+      state.profileSlug = "";
+      var slugEl1 = $("f-profile-slug"); if(slugEl1) slugEl1.value = "";
+      if(typeof validateProfileSlugField === "function") validateProfileSlugField(false);
       /* The share page's design / color are independent of the
          profile's, so resetting the profile leaves spState alone. */
       state.profileImg = "";
@@ -4263,6 +4276,7 @@
       clearTimeout(profileSaveTimer);
       profileSaveTimer = null;
       resetEditorToBlank();
+      if(typeof prefillNewProfileSlug === "function") prefillNewProfileSlug();
       if(draft && draft.mode === "new" && typeof clearDraft === "function") clearDraft();
     }
     var fb = $("profileSaveFeedback"); if(fb) fb.hidden = true;
@@ -5776,14 +5790,21 @@
     }
     function register(input){
       var displayName = String(input.displayName || "").trim();
-      var userId = normalizeUserId(input.userId);
+      /* ユーザーIDは登録時には設定しない（IDは推しプロ
+         フィールごとに、プロフィール作成時に設定する）。
+         旧フロー互換のため、userId が渡された場合だけ従来
+         通り検証・重複チェックして保持する。 */
+      var userId = "";
       var email = String(input.email || "").trim();
       var password = String(input.password || "");
       var password2 = String(input.password2 || "");
       if(!displayName) return { ok:false, error:"表示名を入力してください。" };
-      var userIdCheck = checkUserId(input.userId);
-      if(!userIdCheck.ok) return { ok:false, error:userIdCheck.error };
-      if(findByUserId(userId)) return { ok:false, error:"そのユーザーIDはすでに使われています。別のIDにしてください。" };
+      if(String(input.userId || "").trim()){
+        var userIdCheck = checkUserId(input.userId);
+        if(!userIdCheck.ok) return { ok:false, error:userIdCheck.error };
+        userId = userIdCheck.normalized;
+        if(findByUserId(userId)) return { ok:false, error:"そのユーザーIDはすでに使われています。別のIDにしてください。" };
+      }
       if(!validEmail(email)) return { ok:false, error:"メールアドレスの形式を確認してください。" };
       if(findByEmail(email)) return { ok:false, error:"そのメールアドレスはすでに登録されています。ログイン画面からログインしてください。" };
       if(password.length < 8) return { ok:false, error:"パスワードは8文字以上で設定してください。" };
@@ -5880,17 +5901,25 @@
     var password = String(input.password || "");
     var password2 = String(input.password2 || "");
     if(!displayName) return Promise.resolve({ ok:false, error:"表示名を入力してください。" });
-    var idCheck = LocalAuth.checkUserId(input.userId);
-    if(!idCheck.ok) return Promise.resolve({ ok:false, error:idCheck.error });
+    /* ユーザーIDは登録時には設定しない（プロフィールごとに
+       プロフィール作成時に設定する）。渡された場合だけ検証
+       して user_id として保持する（旧フロー互換）。 */
+    var userId = "";
+    if(String(input.userId || "").trim()){
+      var idCheck = LocalAuth.checkUserId(input.userId);
+      if(!idCheck.ok) return Promise.resolve({ ok:false, error:idCheck.error });
+      userId = idCheck.normalized;
+    }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Promise.resolve({ ok:false, error:"メールアドレスの形式を確認してください。" });
     if(password.length < 8) return Promise.resolve({ ok:false, error:"パスワードは8文字以上で設定してください。" });
     if(password !== password2) return Promise.resolve({ ok:false, error:"確認用パスワードが一致しません。" });
-    var userId = idCheck.normalized;
+    var regData = { display_name: displayName };
+    if(userId) regData.user_id = userId;
     try {
       return Sb.client.auth.signUp({
         email: email,
         password: password,
-        options: { data: { display_name: displayName, user_id: userId } }
+        options: { data: regData }
       }).then(function(res){
         if(res && res.error) return { ok:false, error: sbAuthErrorText(res.error) };
         var user = res && res.data ? res.data.user : null;
@@ -6271,15 +6300,25 @@
       box.innerHTML = rows.map(inquiryItemHtml).join("");
     });
   }
-  /* ---------- profiles テーブル連携 ----------
-     slug: そのプロフィールのユーザーID（アカウントのユーザー
-     ID）。未設定のときはプロフィールIDから生成した文字列
-     （サーバー由来のエントリは "sb-<slug>" というIDで端末内に
-     統合されるので、そこから slug を復元する）。 */
+  /* ---------- プロフィールID（slug） ----------
+     ID はアカウントではなく推しプロフィールごとに設定する。
+     優先順位: そのプロフィール自身に保存された profileSlug →
+     サーバー由来エントリのID（"sb-<slug>"）→ 移行措置として
+     アカウントの登録ID（data.userId / ログイン中ユーザーの
+     userId）。既存プロフィールは profileSlug を持たないので
+     登録IDにフォールバックし、従来のURLのまま開ける。 */
+  function normalizeProfileSlug(v){
+    return String(v || "").trim().replace(/^@+/, "").toLowerCase();
+  }
+  function validProfileSlug(v){
+    return /^[a-z0-9][a-z0-9_-]{2,19}$/.test(v);
+  }
   function sbSlugForEntry(entry){
     if(!entry) return "";
-    if(entry.id && String(entry.id).indexOf("sb-") === 0) return String(entry.id).slice(3);
     var d = entry.data || {};
+    var own = (d && typeof d.profileSlug === "string") ? normalizeProfileSlug(d.profileSlug) : "";
+    if(own && validProfileSlug(own)) return own;
+    if(entry.id && String(entry.id).indexOf("sb-") === 0) return String(entry.id).slice(3);
     var fromData = (d && typeof d.userId === "string") ? String(d.userId).trim() : "";
     var user = null;
     try { user = Auth.currentUser(); } catch(e){}
@@ -6287,6 +6326,115 @@
     uid = uid.trim().replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
     if(uid) return uid;
     return String(entry.id || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  }
+  /* 公開URLとして意味のある slug だけを返す（検索の重複排除や
+     お気に入りの照合用）。プロフィール自身の profileSlug、
+     サーバー由来ID、アカウント登録IDへの移行フォールバックの
+     いずれかで決まる場合だけが対象で、端末内のランダムな
+     エントリID由来の文字列は slug として扱わない。 */
+  function entryPublicSlug(entry){
+    if(!entry) return "";
+    var d = entry.data || {};
+    var own = (d && typeof d.profileSlug === "string") ? normalizeProfileSlug(d.profileSlug) : "";
+    if(own && validProfileSlug(own)) return own;
+    if(entry.id && String(entry.id).indexOf("sb-") === 0) return String(entry.id).slice(3);
+    var s = sbSlugForEntry(entry);
+    var user = null;
+    try { user = Auth.currentUser(); } catch(e){}
+    if(user && user.userId && s && s === normalizeProfileSlug(user.userId)) return s;
+    return "";
+  }
+  /* プロフィールIDの入力チェック（登録IDの既存ルールと同一:
+     半角英数字と _ - のみ、3〜20文字、最初の文字は英数字）。 */
+  function checkProfileSlug(raw){
+    var trimmed = String(raw || "").trim().replace(/^@+/, "");
+    var normalized = normalizeProfileSlug(raw);
+    if(!trimmed) return { ok:false, normalized:normalized, error:"プロフィールIDを入力してください。" };
+    if(/[^A-Za-z0-9_-]/.test(trimmed)) return { ok:false, normalized:normalized, error:"プロフィールIDに使えない文字が含まれています。ローマ字（半角英数字）と「_」「-」だけ使えます。日本語・全角文字・スペース・その他の記号は使えません。" };
+    if(trimmed.length < 3 || trimmed.length > 20) return { ok:false, normalized:normalized, error:"プロフィールIDは3〜20文字にしてください。" };
+    if(!/^[A-Za-z0-9]/.test(trimmed)) return { ok:false, normalized:normalized, error:"プロフィールIDの最初の文字は、ローマ字（半角英数字）にしてください。" };
+    if(!validProfileSlug(normalized)) return { ok:false, normalized:normalized, error:"プロフィールIDはローマ字（半角英数字）と「_」「-」で、3〜20文字にしてください（最初の文字は英数字）。" };
+    return { ok:true, normalized:normalized, error:"" };
+  }
+  /* 自分の他のプロフィールが同じIDを使っていないか（端末内
+     チェック）。exceptEntryId は編集中のプロフィール自身。 */
+  function profileSlugTakenLocally(slug, exceptEntryId){
+    if(!slug) return false;
+    var taken = false;
+    try {
+      readProfiles().forEach(function(en){
+        if(taken || !en) return;
+        if(exceptEntryId && en.id === exceptEntryId) return;
+        if(sbSlugForEntry(en) === slug) taken = true;
+      });
+    } catch(e){}
+    return taken;
+  }
+  /* 編集画面のプロフィールID欄の検証＋表示更新。形式チェックに
+     加えて、自分の他のプロフィールとの重複もここで弾く。
+     サーバー側（他のユーザー）の重複は保存時の sbSaveProfile
+     と、入力欄からフォーカスが外れたときの確認で弾く。 */
+  function validateProfileSlugField(showEmpty){
+    var input = $("f-profile-slug");
+    if(!input) return { ok:false, normalized:"", error:"" };
+    var raw = input.value;
+    var check = checkProfileSlug(raw);
+    if(check.ok && profileSlugTakenLocally(check.normalized, (typeof currentEditingId !== "undefined") ? currentEditingId : null)){
+      check = { ok:false, normalized:check.normalized, error:"このIDは、あなたの他のプロフィールで使われています。別のIDにしてください。" };
+    }
+    var wrap = $("profileSlugWrap");
+    var errBox = $("profileSlugError");
+    var preview = $("profileSlugPreview");
+    var hasValue = String(raw || "").trim().length > 0;
+    var showError = hasValue ? !check.ok : !!showEmpty;
+    if(wrap) wrap.classList.toggle("invalid", showError);
+    input.setAttribute("aria-invalid", showError ? "true" : "false");
+    if(errBox){
+      if(showError){ errBox.textContent = check.error; errBox.hidden = false; }
+      else { errBox.textContent = ""; errBox.hidden = true; }
+    }
+    if(preview){
+      if(hasValue && check.ok) preview.innerHTML = "この推しのURL：oshilink.com<b>/" + esc(check.normalized) + "</b>";
+      else if(hasValue && !check.ok) preview.innerHTML = "この推しのURL：oshilink.com<b>/ ―――</b>（使えるIDに直すと、ここにURLが表示されます）";
+      else preview.innerHTML = "この推しのURL：oshilink.com<b>/ ―――</b>";
+    }
+    return check;
+  }
+  /* 編集中プロフィールの共有用 slug。プロフィール自身のIDを
+     最優先し、未保存の間は入力欄の値、それも無ければ移行
+     措置としてアカウントの登録IDを使う。 */
+  function ownProfileSlug(){
+    try {
+      if(typeof currentEditingId === "string" && currentEditingId && typeof getProfileEntry === "function"){
+        var en = getProfileEntry(currentEditingId);
+        if(en){ var s = sbSlugForEntry(en); if(s) return s; }
+      }
+    } catch(e){}
+    var el = $("f-profile-slug");
+    if(el && String(el.value || "").trim()) return normalizeProfileSlug(el.value);
+    try {
+      var u = (typeof Auth !== "undefined" && Auth && typeof Auth.currentUser === "function") ? Auth.currentUser() : null;
+      if(u && u.userId) return normalizeProfileSlug(u.userId);
+    } catch(e){}
+    if(typeof currentEditingId === "string" && currentEditingId.indexOf("sb-") === 0) return currentEditingId.slice(3);
+    return "";
+  }
+  /* 新規プロフィールのID欄の初期値: ログイン中アカウントに
+     登録IDがあり、自分の既存プロフィールのどれもそのIDを
+     使っていない場合だけ、「最初のプロフィールの初期ID」
+     として候補を入れる。それ以外は空欄から設定する。 */
+  function prefillNewProfileSlug(){
+    try {
+      var user = (typeof Auth !== "undefined" && Auth) ? Auth.currentUser() : null;
+      if(!user || !user.userId) return;
+      var cand = normalizeProfileSlug(user.userId);
+      if(!cand || !validProfileSlug(cand)) return;
+      if(profileSlugTakenLocally(cand, null)) return;
+      state.profileSlug = cand;
+      var el = $("f-profile-slug");
+      if(el) el.value = cand;
+      validateProfileSlugField(false);
+    } catch(e){}
   }
   /* ---------- プロフィール画像の Supabase Storage 化 ----------
      ログイン中にプロフィールをサーバー保存するとき、データ内に
@@ -6421,6 +6569,11 @@
       var slug = sbSlugForEntry(entry);
       if(!slug) return;
       var proceed = function(d){
+      /* profileKey: このデータが端末内のどのプロフィール
+         エントリのものかを示す印。サーバー側で「同じ slug の
+         行が自分の別のプロフィールではないか」「slug 変更前の
+         自分の行はどれか」を判定するために使う。 */
+      d.profileKey = entry.id ? String(entry.id) : "";
       var row = {
         slug: slug,
         name: (typeof entryName === "function") ? entryName(d) : "",
@@ -6429,47 +6582,74 @@
         data: d,
         owner_id: user.id
       };
-      var doSave = function(){
+      var finishSave = function(saveRes){
+        /* 保存の成否で画面は止めない（端末内保存が正）。
+           サーバー保存できたら、公開／限定公開のプロフィール
+           では共有カード用の布教シート画像も生成しておく。 */
+        if(saveRes && !saveRes.error){
+          try { sbGenerateSheetCard(entry, d, slug, user, row.visibility); } catch(e){}
+        }
+      };
+      var insertRow = function(){
+        Sb.client.from("profiles").insert(row).then(finishSave).catch(function(){});
+      };
+      var updateRow = function(rowId){
+        Sb.client.from("profiles").update(row).eq("id", rowId).then(finishSave).catch(function(){});
+      };
+      /* 重複チェックが通信エラーで実行できなかった場合の
+         フォールバック（従来動作: owner+slug で自分の行を
+         探して更新、無ければ挿入）。 */
+      var legacySave = function(){
         Sb.client.from("profiles").select("id").eq("owner_id", user.id).eq("slug", slug).limit(1)
           .then(function(res){
-            if(res && !res.error && res.data && res.data.length){
-              return Sb.client.from("profiles").update(row).eq("id", res.data[0].id);
-            }
-            return Sb.client.from("profiles").insert(row);
+            if(res && !res.error && res.data && res.data.length) updateRow(res.data[0].id);
+            else insertRow();
           })
-          .then(function(saveRes){
-            /* 保存の成否で画面は止めない（端末内保存が正）。
-               サーバー保存できたら、公開／限定公開のプロフィール
-               では共有カード用の布教シート画像も生成しておく。 */
-            if(saveRes && !saveRes.error){
-              try { sbGenerateSheetCard(entry, d, slug, user, row.visibility); } catch(e){}
-            }
-          })
-          .catch(function(){});
+          .catch(function(){ insertRow(); });
       };
-      /* 重複チェック: サーバー保存の前に、その slug（ユーザーID）
-         が他の人のプロフィールで既に使われていないか確認する。
-         使われていたら案内を画面に出してサーバー保存は行わない
-         （端末内保存は呼び出し側で済んでいるので、そのまま
-         続く）。自分の既存プロフィール（同じ slug・同じ owner）
-         の更新は今まで通り保存する。チェックの通信に失敗した
-         場合は、従来通り保存を試みる（失敗しても端末内動作は
-         続ける）。 */
-      Sb.client.from("profiles").select("id, owner_id").eq("slug", slug).limit(5)
+      /* 重複チェックと保存先の決定: slug（プロフィールID）は
+         全ユーザーの全プロフィールを通じて一意。同じ slug の
+         行があっても、持ち主が他人、または自分の別のプロ
+         フィール（profileKey が一致しない）なら「使われて
+         いる」ので案内を出してサーバー保存は行わない（端末内
+         保存は呼び出し側で済んでいる）。自分の行（profileKey
+         一致、または印のない移行前の行）があればそれを更新
+         する。slug を変更した場合は、同じ slug の行が無くて
+         も profileKey が一致する旧 slug の行を更新して引き
+         継ぐので、旧URLの行が残ることはない。 */
+      Sb.client.from("profiles").select("id, owner_id, data").eq("slug", slug).limit(5)
         .then(function(res){
-          if(res && !res.error && Array.isArray(res.data)){
-            var takenByOther = false;
-            res.data.forEach(function(r){
-              if(r && String(r.owner_id || "") !== String(user.id)) takenByOther = true;
-            });
-            if(takenByOther){
-              if(typeof toast === "function") toast("このユーザーIDは既に使われています。別のIDに変えてください。", 5000);
-              return;
-            }
+          if(!res || res.error || !Array.isArray(res.data)){ legacySave(); return; }
+          var mine = null;
+          var taken = false;
+          res.data.forEach(function(r){
+            if(!r) return;
+            if(String(r.owner_id || "") !== String(user.id)){ taken = true; return; }
+            var key = (r.data && typeof r.data.profileKey === "string") ? r.data.profileKey : "";
+            if(key && entry.id && key !== String(entry.id)){ taken = true; return; }
+            if(!mine) mine = r;
+          });
+          if(taken){
+            if(typeof toast === "function") toast("このプロフィールIDは既に使われています。別のIDに変えてください。", 5000);
+            return;
           }
-          doSave();
+          if(mine){ updateRow(mine.id); return; }
+          if(entry.id){
+            Sb.client.from("profiles").select("id, data").eq("owner_id", user.id).limit(100)
+              .then(function(res2){
+                var prev = null;
+                if(res2 && !res2.error && Array.isArray(res2.data)){
+                  res2.data.forEach(function(r){
+                    if(!prev && r && r.data && String(r.data.profileKey || "") === String(entry.id)) prev = r;
+                  });
+                }
+                if(prev) updateRow(prev.id);
+                else insertRow();
+              })
+              .catch(function(){ insertRow(); });
+          } else insertRow();
         })
-        .catch(function(){ doSave(); });
+        .catch(function(){ legacySave(); });
       };
       /* 画像を Storage へ移してから保存する。置き換えたURLは
          端末内の保存データにも反映する。変換処理で問題が起きても
@@ -6593,6 +6773,12 @@
             if(!row || !row.data || typeof row.data !== "object") return;
             var slug = row.slug ? String(row.slug) : "";
             if(!slug) return;
+            /* 移行措置: サーバー側のデータに profileSlug が無い
+               行（プロフィールごとのID導入前の行）は、その行の
+               slug をそのプロフィール自身のIDとしてデータ側に
+               も持たせる。以後の編集・保存でそのまま引き継が
+               れる。 */
+            if(typeof row.data.profileSlug !== "string" || !row.data.profileSlug) row.data.profileSlug = slug;
             var rowTime = row.updated_at ? (Date.parse(row.updated_at) || 0) : 0;
             var match = null;
             local.forEach(function(en){ if(!match && sbSlugForEntry(en) === slug) match = en; });
@@ -6613,6 +6799,7 @@
           });
           if(changed) writeProfiles(local);
           if(typeof renderMyPage === "function") renderMyPage();
+          if(typeof syncAccountUrl === "function") syncAccountUrl();
         })
         .catch(function(){});
     } catch(e){ /* 取得できなくても端末内の一覧だけで続行 */ }
@@ -6629,6 +6816,7 @@
     if(!row || typeof row !== "object" || !row.data || typeof row.data !== "object") return null;
     var slug = row.slug ? String(row.slug).trim() : "";
     if(!slug) return null;
+    if(typeof row.data.profileSlug !== "string" || !row.data.profileSlug) row.data.profileSlug = slug;
     return {
       id: "sb-" + slug.replace(/[^a-zA-Z0-9_-]/g, ""),
       slug: slug,
@@ -6675,6 +6863,25 @@
         })
         .catch(function(){ return null; });
     } catch(e){ return Promise.resolve(null); }
+  }
+  /* 端末内フォールバック: サーバーに見つからない場合、この
+     端末に保存されている自分のプロフィールの中から slug が
+     一致し、公開／限定公開のものを探す（自分の端末での公開
+     確認用。private は従来通り対象外）。 */
+  function localPublicEntryBySlug(slug){
+    var target = String(slug || "").trim().replace(/^@+/, "").toLowerCase();
+    if(!target) return null;
+    var found = null;
+    try {
+      readProfiles().forEach(function(en){
+        if(found || !en || !en.data) return;
+        if(sbSlugForEntry(en) !== target) return;
+        var vis = (typeof normalizeVisibility === "function") ? normalizeVisibility(en.data.visibility) : "private";
+        if(vis !== "public" && vis !== "limited") return;
+        found = { id: en.id, slug: target, data: en.data, name: entryName(en.data), visibility: vis, _isLocal: true };
+      });
+    } catch(e){}
+    return found;
   }
   /* 起動時: Supabase のセッションを復元して UI と一覧へ反映 */
   (function sbInitAuth(){
@@ -6740,6 +6947,24 @@
     if($("authMethodXName")) $("authMethodXName").textContent = isLogin ? "Xでログイン" : "Xで登録";
     authShowError("");
   }
+  /* マイページのアカウントカードに出すプロフィールURL表示。
+     URLはアカウントではなくプロフィールごとに決まるので、
+     最初のプロフィールのIDを表示し、まだ無ければ案内文に
+     する。 */
+  function syncAccountUrl(){
+    var el = $("mpAccountUrl");
+    if(!el) return;
+    var slug = "";
+    try {
+      var arr = readProfiles();
+      for(var i = 0; i < arr.length; i++){
+        var s = entryPublicSlug(arr[i]);
+        if(s){ slug = s; break; }
+      }
+    } catch(e){}
+    if(slug) el.textContent = "oshilink.com/" + slug + "（他の推しはプロフィールごとに別のIDになります）";
+    else el.textContent = "oshilink.com/ ―――（プロフィール作成時に、推しごとにIDを設定します）";
+  }
   function syncAuthUI(){
     var user = Auth.currentUser();
     var loggedIn = !!user;
@@ -6765,12 +6990,12 @@
       }
       if($("mpAccountName")) $("mpAccountName").textContent = user.displayName;
       if($("mpAccountMeta")) $("mpAccountMeta").textContent = user.userId ? ("@" + user.userId + " ／ " + user.email) : user.email;
-      if($("mpAccountUrl")) $("mpAccountUrl").textContent = user.userId ? ("推しLink/@" + user.userId) : "推しLink/@ ―――";
+      syncAccountUrl();
     } else {
       if($("mpAccountAva")) $("mpAccountAva").textContent = "?";
       if($("mpAccountName")) $("mpAccountName").textContent = "ゲスト（未ログイン）";
       if($("mpAccountMeta")) $("mpAccountMeta").textContent = "ログインすると、プロフィールの管理ができます。";
-      if($("mpAccountUrl")) $("mpAccountUrl").textContent = "推しLink/@ ―――（ログインすると決まります）";
+      syncAccountUrl();
       if($("accountEditPanel")) $("accountEditPanel").hidden = true;
     }
     if($("btnLogoutMypage")) $("btnLogoutMypage").hidden = !loggedIn;
@@ -6856,33 +7081,6 @@
   if($("authBackToMethods")) $("authBackToMethods").addEventListener("click", function(){ setAuthStep("method"); });
   if($("authSkipBtn1")) $("authSkipBtn1").addEventListener("click", authSkip);
   if($("authSkipBtn2")) $("authSkipBtn2").addEventListener("click", authSkip);
-  function validateRegUserid(showEmpty){
-    var input = $("reg-userid");
-    if(!input) return { ok:false, normalized:"", error:"" };
-    var raw = input.value;
-    var check = Auth.checkUserId(raw);
-    var wrap = $("regUseridWrap");
-    var errBox = $("regUseridError");
-    var preview = $("regUseridPreview");
-    var hasValue = String(raw || "").trim().length > 0;
-    var showError = hasValue ? !check.ok : !!showEmpty;
-    if(wrap) wrap.classList.toggle("invalid", showError);
-    input.setAttribute("aria-invalid", showError ? "true" : "false");
-    if(errBox){
-      if(showError){ errBox.textContent = check.error; errBox.hidden = false; }
-      else { errBox.textContent = ""; errBox.hidden = true; }
-    }
-    if(preview){
-      if(hasValue && check.ok) preview.innerHTML = "あなたのURL：推しLink<b>/@" + esc(check.normalized) + "</b>";
-      else if(hasValue && !check.ok) preview.innerHTML = "あなたのURL：推しLink<b>/@ ―――</b>（使える文字だけに直すと、ここにURLが表示されます）";
-      else preview.innerHTML = "あなたのURL：推しLink<b>/@ ―――</b>";
-    }
-    return check;
-  }
-  if($("reg-userid")){
-    $("reg-userid").addEventListener("input", function(){ validateRegUserid(false); });
-    $("reg-userid").addEventListener("blur", function(){ validateRegUserid(false); });
-  }
   if($("loginForm")) $("loginForm").addEventListener("submit", function(e){
     e.preventDefault();
     Promise.resolve(Auth.login($("login-id").value, $("login-password").value, $("login-remember").checked)).then(function(result){
@@ -6897,11 +7095,8 @@
   });
   if($("registerForm")) $("registerForm").addEventListener("submit", function(e){
     e.preventDefault();
-    var idCheck = validateRegUserid(true);
-    if(!idCheck.ok){ authShowError(idCheck.error); if($("reg-userid")) $("reg-userid").focus(); return; }
     Promise.resolve(Auth.register({
       displayName: $("reg-name").value,
-      userId: $("reg-userid").value,
       email: $("reg-email").value,
       password: $("reg-password").value,
       password2: $("reg-password2").value,
@@ -7481,6 +7676,9 @@
       state.designColorPicked = false;
       state.visibility = "private";
       if(typeof syncProfileVisibilityUI === "function") syncProfileVisibilityUI();
+      state.profileSlug = "";
+      var slugEl2 = $("f-profile-slug"); if(slugEl2) slugEl2.value = "";
+      if(typeof validateProfileSlugField === "function") validateProfileSlugField(false);
       /* The share page's design / color are independent of the
          profile's, so resetting the profile leaves spState alone. */
       memberColorCategory = "";
@@ -7816,7 +8014,7 @@
       window.OSHI_SEARCH_DATA.forEach(function(it){ list.push(it); });
     }
     try {
-      readProfiles().forEach(function(en){ list.push({ id: en.id, data: en.data, _isLocal: true }); });
+      readProfiles().forEach(function(en){ list.push({ id: en.id, slug: (typeof entryPublicSlug === "function") ? entryPublicSlug(en) : "", data: en.data, _isLocal: true }); });
     } catch(e){}
     return list;
   }
@@ -7927,13 +8125,14 @@
             if(!p.slug){
               var en = null;
               try { en = getProfileEntry(p.id); } catch(e){}
-              if(en && typeof sbSlugForEntry === "function"){
-                var s = sbSlugForEntry(en);
-                /* ランダムな端末内ID由来の文字列は slug として扱わない:
-                   サーバー由来IDか、ログインユーザーのIDのときだけ採用 */
-                var user = null;
-                try { user = Auth.currentUser(); } catch(e){}
-                if(String(en.id).indexOf("sb-") === 0 || (user && user.userId && s === String(user.userId).toLowerCase())) seenSlug[s] = true;
+              if(en && typeof entryPublicSlug === "function"){
+                var s = entryPublicSlug(en);
+                /* 公開URLとして意味のある slug（プロフィール
+                   自身のID・サーバー由来・登録IDへの移行
+                   フォールバック）のときだけ控える。端末内の
+                   ランダムなID由来の文字列は slug として
+                   扱わない。 */
+                if(s) seenSlug[s] = true;
               }
             }
           });
@@ -8219,7 +8418,7 @@
   /* 保存済みプロフィール（collectProfileData の形）から、
      完成プレビュー（renderPreview）と同構成のHTMLを組み立てる。
      slug は共有URL（?u=<slug>）の組み立てに使う。 */
-  function buildSearchProfileHtmlFromData(data, slug){
+  function buildSearchProfileHtmlFromData(data, slug, opts){
     var f = data.fields || {};
     var ck = data.checks || {};
     var snsData = data.sns || {};
@@ -8241,7 +8440,15 @@
       var ctry = String(f["f-originCountry"] || "").trim();
       origin = ctry ? "海外（" + ctry + "）" : "海外";
     }
-    var html = '<div class="pv-hero">';
+    var html = "";
+    /* 広告枠（上部）: プロフィールブロックの一番上（プロフィール
+       カードの前）。下部の広告枠と合わせて、ページ全体を上下の
+       広告で挟む形にする。中身は profileAdSlotHtml がこのプロ
+       フィールの曲／名前で作る。公開プロフィールページ（?u=）は
+       opts.omitTopAd を渡し、代わりに見出し行より上（サイト
+       ヘッダーの直下）の #publicProfileAdTop に同じ枠を出す。 */
+    if(!(opts && opts.omitTopAd)) html += profileAdSlotHtml(data, readAffiliateSettings(), "top");
+    html += '<div class="pv-hero">';
     if(data.profileImg){
       html += '<img class="pv-img" src="' + esc(safeImgSrc(data.profileImg)) + '" alt="プロフィール画像" />';
     } else {
@@ -8260,9 +8467,6 @@
     });
     if(snsHtml) html += '<div class="pv-sns">' + snsHtml + '</div>';
     html += '</div>';
-    /* 広告枠（上部）: ヒーローの直下、プロフィール本体の前。
-       中身は profileAdSlotHtml がこのプロフィールの曲／名前で作る。 */
-    html += profileAdSlotHtml(data, readAffiliateSettings(), "top");
     /* profile table */
     var rows = "";
     if(b) rows += '<tr><th>生年月日</th><td>' + esc(birthText(b)) + '</td></tr>';
@@ -8496,6 +8700,7 @@
   var publicCurrentFavInfo = null;
   function showPublicNotFound(){
     var loading = $("publicProfileLoading"); if(loading) loading.hidden = true;
+    var adTop = $("publicProfileAdTop"); if(adTop) adTop.innerHTML = "";
     var root = $("publicPvRoot"); if(root){ root.innerHTML = ""; root.hidden = true; }
     var actions = $("publicProfileActions"); if(actions) actions.innerHTML = "";
     var nf = $("publicNotFound"); if(nf) nf.hidden = false;
@@ -8514,12 +8719,14 @@
     view.hidden = false;
     var loading = $("publicProfileLoading"); if(loading) loading.hidden = false;
     var nf = $("publicNotFound"); if(nf) nf.hidden = true;
+    var adTop = $("publicProfileAdTop"); if(adTop) adTop.innerHTML = "";
     var root = $("publicPvRoot"); if(root){ root.innerHTML = ""; root.hidden = true; }
     var actions = $("publicProfileActions"); if(actions) actions.innerHTML = "";
     window.scrollTo(0, 0);
     gaView("public_profile");
     try {
       sbFetchProfileBySlug(target).then(function(entry){
+        if(!entry || !entry.data) entry = localPublicEntryBySlug(target);
         if(!entry || !entry.data){
           showPublicNotFound();
           return;
@@ -8531,8 +8738,11 @@
         var titleEl = $("publicProfileTitle");
         if(titleEl) titleEl.textContent = publicProfileName ? publicProfileName + "のプロフィール" : "推しプロフィール";
         if(loading) loading.hidden = true;
+        /* 上部広告は見出し行より上（#publicProfileAdTop）に出す
+           ので、本体HTML側では省略する。 */
+        if(adTop) adTop.innerHTML = profileAdSlotHtml(data, readAffiliateSettings(), "top");
         if(root){
-          root.innerHTML = buildSearchProfileHtmlFromData(data, publicProfileSlug);
+          root.innerHTML = buildSearchProfileHtmlFromData(data, publicProfileSlug, { omitTopAd: true });
           root.hidden = false;
           var design = "simple", designColor = "#ef6aa5";
           if(data.design === "simple" || data.design === "check" || data.design === "site") design = data.design;
@@ -9522,6 +9732,11 @@
       designColor: state.designColor,
       designColorPicked: !!state.designColorPicked,
       visibility: normalizeVisibility(state.visibility),
+      profileSlug: (function(){
+        var el = $("f-profile-slug");
+        var v = el ? el.value : state.profileSlug;
+        return (typeof normalizeProfileSlug === "function") ? normalizeProfileSlug(v) : String(v || "").trim().toLowerCase();
+      })(),
       profileImg: state.profileImg || "",
       profileRights: !!state.profileRights,
       points: JSON.parse(JSON.stringify(state.points || {})),
@@ -9549,6 +9764,24 @@
     if(!currentEditingId){
       var hasContent = !!(data.profileImg || (data.fields && (String(data.fields["f-name"] || "").trim() || String(data.fields["f-furigana"] || "").trim())));
       if(!hasContent) return;
+    }
+    /* プロフィールIDの検証: 形式が不正、または自分の他の
+       プロフィールと重複している場合は保存を止め、ID欄に
+       エラーを表示して false を返す（呼び出し側のボタン
+       ハンドラは「保存しました」を出さずに中断する）。
+       サーバー側＝他のユーザーのIDとの重複は sbSaveProfile
+       でも確認する。 */
+    if(typeof validateProfileSlugField === "function"){
+      var slugCheck = validateProfileSlugField(true);
+      if(!slugCheck.ok){
+        if(typeof toast === "function") toast(slugCheck.error || "プロフィールIDを確認してください。", 5000);
+        var slugWrapEl = $("profileSlugWrap");
+        if(slugWrapEl && slugWrapEl.scrollIntoView) slugWrapEl.scrollIntoView({ behavior:"smooth", block:"center" });
+        var slugInputEl = $("f-profile-slug");
+        if(slugInputEl && slugInputEl.focus) slugInputEl.focus();
+        return false;
+      }
+      data.profileSlug = slugCheck.normalized;
     }
     /* Multi-profile save: a new profile is appended as its own
        entry; editing a saved person updates only their entry.
@@ -9628,6 +9861,21 @@
          no value and fall back to 非公開 (the safe default). */
       state.visibility = normalizeVisibility(data.visibility);
       syncProfileVisibilityUI();
+      /* プロフィールID: そのプロフィール自身の保存値を復元
+         する。値が無い既存プロフィール（プロフィールごとのID
+         導入前）は移行措置として、アカウントの登録IDを初期値
+         として表示する（保存すればそのままそのプロフィール
+         自身のIDになる）。 */
+      var slugInit = "";
+      if(typeof data.profileSlug === "string" && data.profileSlug) slugInit = data.profileSlug;
+      else if(typeof data.userId === "string" && data.userId) slugInit = data.userId;
+      else {
+        try { var scu = (typeof Auth !== "undefined" && Auth) ? Auth.currentUser() : null; if(scu && scu.userId) slugInit = scu.userId; } catch(e){}
+      }
+      state.profileSlug = (typeof normalizeProfileSlug === "function") ? normalizeProfileSlug(slugInit) : String(slugInit || "");
+      var slugEl0 = $("f-profile-slug");
+      if(slugEl0) slugEl0.value = state.profileSlug;
+      if(typeof validateProfileSlugField === "function") validateProfileSlugField(false);
       if(typeof data.profileImg === "string") state.profileImg = data.profileImg;
       state.profileRights = !!data.profileRights;
       syncProfileRightsUI();
@@ -9909,7 +10157,7 @@
       if(mcRow) mcRow.scrollIntoView({ behavior:"smooth", block:"center" });
       return;
     }
-    saveProfileNow();
+    if(saveProfileNow() === false) return;
     clearDraft();
     editorMode = "edit";
     $("profileSaveFeedback").hidden = false;
@@ -9927,7 +10175,9 @@
        選んでいる時だけ。手入力（未選択を含む）では、エディタ
        側に残っている別人の内容でプロフィールを新規作成・
        上書きしてしまわないようにする。 */
-    if(spState.oshiId && spState.oshiId !== "__manual") saveProfileNow();
+    if(spState.oshiId && spState.oshiId !== "__manual"){
+      if(saveProfileNow() === false) return;
+    }
     clearDraft();
     editorMode = "edit";
     saveShareNow();
@@ -9935,6 +10185,48 @@
     toast("保存しました");
     gaEvent("share_saved");
   });
+  /* ---------- プロフィールID change handlers ---------- */
+  var profileSlugEl = $("f-profile-slug");
+  if(profileSlugEl){
+    profileSlugEl.addEventListener("input", function(){
+      state.profileSlug = normalizeProfileSlug(profileSlugEl.value);
+      validateProfileSlugField(false);
+      scheduleSaveProfile();
+    });
+    profileSlugEl.addEventListener("blur", function(){
+      var check = validateProfileSlugField(false);
+      if(check.ok) checkProfileSlugRemote(check.normalized);
+    });
+  }
+  /* フォーカスが外れたタイミングで、サーバー側（他のユーザー
+     のプロフィール／自分の別のプロフィール）の使用状況も
+     確認する。通信できない環境では何もしない（保存時の
+     sbSaveProfile 側の確認が本命）。 */
+  function checkProfileSlugRemote(slug){
+    try {
+      if(!slug || typeof Sb === "undefined" || !Sb.available()) return;
+      var user = Auth.currentUser();
+      if(!user || !user._sb || !user.id) return;
+      Sb.client.from("profiles").select("id, owner_id, data").eq("slug", slug).limit(5)
+        .then(function(res){
+          if(!res || res.error || !Array.isArray(res.data)) return;
+          var taken = false;
+          res.data.forEach(function(r){
+            if(!r || taken) return;
+            if(String(r.owner_id || "") !== String(user.id)){ taken = true; return; }
+            var key = (r.data && typeof r.data.profileKey === "string") ? r.data.profileKey : "";
+            if(key && currentEditingId && key !== String(currentEditingId)) taken = true;
+          });
+          if(taken){
+            var wrap = $("profileSlugWrap");
+            if(wrap) wrap.classList.add("invalid");
+            var errBox = $("profileSlugError");
+            if(errBox){ errBox.textContent = "このプロフィールIDは既に使われています。別のIDに変えてください。"; errBox.hidden = false; }
+          }
+        })
+        .catch(function(){});
+    } catch(e){}
+  }
   /* ---------- visibility (公開設定) change handlers ----------
      Profile: the pick joins the editor's normal flow — it is
      written into the draft right away and into the saved profile
