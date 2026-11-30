@@ -466,6 +466,18 @@
   .pv-ad .ad-aff-artist{color:#6b4356}
   .pv-ad .ad-aff-oshi{color:#d93d92}
   .pv-ad .album-buy a, .pv-ad .ad-aff-buy a{color:#d93d92; border-color:#d93d92}
+  /* rakuten item search products in the profile top ad slot:
+     a horizontal row of up to 4 product cards (image / name /
+     price), filled by hydrateRakutenAdSlots() only when the
+     operator's Rakuten app ID is configured. */
+  .pv-ad .ad-products-wrap{flex:1 1 auto; min-width:0; width:100%}
+  .pv-ad .ad-products{display:flex; gap:10px; overflow-x:auto; padding:2px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .pv-ad .ad-products::-webkit-scrollbar{display:none}
+  .pv-ad .ad-product{flex:0 0 104px; width:104px; text-decoration:none; color:#3a1026; text-align:left}
+  .pv-ad .ad-product-img{display:block; width:104px; height:104px; object-fit:cover; border-radius:10px; border:1px solid #f0d7e4; background:#fdf3f8}
+  .pv-ad .ad-product-name{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:11.5px; font-weight:700; line-height:1.45; margin-top:5px; overflow-wrap:anywhere}
+  .pv-ad .ad-product-price{display:block; font-size:12.5px; font-weight:900; color:#d93d92; margin-top:2px}
+  .pv-ad .ad-products-note{margin:6px 2px 0; font-size:11px; color:#8a6478; line-height:1.6}
   /* mypage favorites: the affiliate area — under the empty
      message when there are no favorites (one placement), or
      above and below the card grid when there are favorites.
@@ -2511,6 +2523,11 @@
       <input type="text" id="adminAffRakutenId" placeholder="楽天アフィリエイトIDを貼り付け" autocomplete="off" spellcheck="false" />
       <p class="hint">楽天アフィリエイトで発行されたアフィリエイトIDを貼ってください。</p>
     </div>
+    <div class="field">
+      <label for="adminAffRakutenAppId">楽天アプリID（楽天ウェブサービス）</label>
+      <input type="text" id="adminAffRakutenAppId" placeholder="楽天アプリIDを貼り付け" autocomplete="off" spellcheck="false" />
+      <p class="hint">設定すると、公開プロフィールの上部広告枠に、その推しの名前で検索した楽天市場の商品（画像・価格付き）が自動で並びます。未設定の場合は、今までどおりのバナー表示になります。アプリIDは楽天ウェブサービス（Rakuten Web Service）に登録すると発行できます。</p>
+    </div>
     <button type="button" class="btn-save" data-admin-save-affiliate style="margin-top:4px">保存する</button>
     <p class="aff-feedback" id="adminAffSaveFeedback" role="status" aria-live="polite" hidden>✓ 保存しました</p>
     <p class="aff-note">片方だけの設定でも大丈夫です。設定したサービスのリンクだけが表示されます。リンクを表示したくないときは、空欄にして保存してください。設定はサーバーに保存され、サイト全体に反映されます。</p>
@@ -3710,7 +3727,11 @@
   /* ---------- affiliate settings（好きな曲の購入リンク） ----------
      運営者（このページの持ち主）自身のアフィリエイトIDの受け皿。
      運営者ページで入力・保存し、Supabase の site_settings
-     （key='affiliate'、value は { amazon, rakuten }）に保持する。
+     （key='affiliate'、value は { amazon, rakuten, rakutenAppId }）
+     に保持する。rakutenAppId は楽天ウェブサービスのアプリIDで、
+     公開プロフィールの上部広告枠に推しの名前で検索した楽天市場
+     の商品（画像付き）を並べるために使う（未設定なら従来の
+     バナー表示のまま）。
      読み込みはサーバー設定（sbFetchSiteAffiliate で取得して
      serverAffiliateSettings に保持した値）を最優先し、取得でき
      ない場合だけ従来の端末内設定（localStorage
@@ -3751,13 +3772,14 @@
   var serverAffiliateSettings = null;
   function readAffiliateSettings(){
     if(serverAffiliateSettings){
-      return { amazonTag: serverAffiliateSettings.amazonTag, rakutenId: serverAffiliateSettings.rakutenId };
+      return { amazonTag: serverAffiliateSettings.amazonTag, rakutenId: serverAffiliateSettings.rakutenId, rakutenAppId: serverAffiliateSettings.rakutenAppId || "" };
     }
     var data = readStoredJson(AFFILIATE_STORAGE_KEY);
-    if(!data || typeof data !== "object") return { amazonTag:"", rakutenId:DEFAULT_RAKUTEN_ID };
+    if(!data || typeof data !== "object") return { amazonTag:"", rakutenId:DEFAULT_RAKUTEN_ID, rakutenAppId:"" };
     return {
       amazonTag: String(data.amazonTag || "").trim(),
-      rakutenId: String(data.rakutenId || "").trim()
+      rakutenId: String(data.rakutenId || "").trim(),
+      rakutenAppId: String(data.rakutenAppId || "").trim()
     };
   }
   /* site_settings（key='affiliate'）を読み、取得できたら
@@ -3773,10 +3795,12 @@
         if(!v || typeof v !== "object") return;
         serverAffiliateSettings = {
           amazonTag: String(v.amazon != null ? v.amazon : (v.amazonTag || "")).trim(),
-          rakutenId: String(v.rakuten != null ? v.rakuten : (v.rakutenId || "")).trim()
+          rakutenId: String(v.rakuten != null ? v.rakuten : (v.rakutenId || "")).trim(),
+          rakutenAppId: String(v.rakutenAppId || "").trim()
         };
         if(typeof renderAlbumShelf === "function") renderAlbumShelf();
         if(typeof renderAdSlots === "function") renderAdSlots();
+        if(typeof hydrateRakutenAdSlots === "function") hydrateRakutenAdSlots();
       }).catch(function(){});
     } catch(e){}
   }
@@ -3786,12 +3810,13 @@
   function sbSaveSiteAffiliate(settings){
     var data = {
       amazonTag: String((settings && settings.amazonTag) || "").trim(),
-      rakutenId: String((settings && settings.rakutenId) || "").trim()
+      rakutenId: String((settings && settings.rakutenId) || "").trim(),
+      rakutenAppId: String((settings && settings.rakutenAppId) || "").trim()
     };
     if(typeof Sb === "undefined" || !Sb.available()) return Promise.resolve({ ok:false });
     try {
       return Sb.client.from("site_settings").upsert(
-        { key:"affiliate", value:{ amazon:data.amazonTag, rakuten:data.rakutenId }, updated_at:new Date().toISOString() },
+        { key:"affiliate", value:{ amazon:data.amazonTag, rakuten:data.rakutenId, rakutenAppId:data.rakutenAppId }, updated_at:new Date().toISOString() },
         { onConflict:"key" }
       ).then(function(res){
         if(res && res.error) return { ok:false };
@@ -3804,7 +3829,8 @@
   function writeAffiliateSettings(settings){
     var data = {
       amazonTag: String((settings && settings.amazonTag) || "").trim(),
-      rakutenId: String((settings && settings.rakutenId) || "").trim()
+      rakutenId: String((settings && settings.rakutenId) || "").trim(),
+      rakutenAppId: String((settings && settings.rakutenAppId) || "").trim()
     };
     try { window.localStorage.setItem(AFFILIATE_STORAGE_KEY, JSON.stringify(data)); } catch(e){ /* localStorage unavailable: settings simply stay unset */ }
     return data;
@@ -6132,9 +6158,10 @@
      読み込み経路）を入力欄へ反映し、お知らせ一覧を読み込む。 */
   function renderAdminPage(){
     var aff = readAffiliateSettings();
-    var aEl = $("adminAffAmazonTag"), rEl = $("adminAffRakutenId");
+    var aEl = $("adminAffAmazonTag"), rEl = $("adminAffRakutenId"), appEl = $("adminAffRakutenAppId");
     if(aEl && document.activeElement !== aEl) aEl.value = aff.amazonTag;
     if(rEl && document.activeElement !== rEl) rEl.value = aff.rakutenId;
+    if(appEl && document.activeElement !== appEl) appEl.value = aff.rakutenAppId || "";
     renderAdminNotices();
     renderAdminInquiries();
   }
@@ -8752,6 +8779,7 @@
     } else {
       root.innerHTML = buildSearchProfileHtmlFromItem(p);
     }
+    hydrateRakutenAdSlots();
     var titleEl = $("searchProfileTitle");
     if(titleEl) titleEl.textContent = searchProfileName ? searchProfileName + "のプロフィール" : "推しプロフィール";
     /* お気に入り登録: 公開プロフィールは slug で保持、自分の
@@ -8843,6 +8871,7 @@
           if(typeof data.designColor === "string" && /^#[0-9a-f]{6}$/i.test(data.designColor)) designColor = data.designColor;
           applySearchPvTheme(root, design, designColor);
         }
+        hydrateRakutenAdSlots();
         publicCurrentFavInfo = {
           slug: publicProfileSlug,
           id: entry.id,
@@ -9204,7 +9233,8 @@
       affSave.disabled = true;
       sbSaveSiteAffiliate({
         amazonTag: $("adminAffAmazonTag") ? $("adminAffAmazonTag").value : "",
-        rakutenId: $("adminAffRakutenId") ? $("adminAffRakutenId").value : ""
+        rakutenId: $("adminAffRakutenId") ? $("adminAffRakutenId").value : "",
+        rakutenAppId: $("adminAffRakutenAppId") ? $("adminAffRakutenAppId").value : ""
       }).then(function(result){
         affSave.disabled = false;
         if(!result || !result.ok){
@@ -9214,7 +9244,7 @@
         var aff = readAffiliateSettings();
         if(fb){
           fb.hidden = false;
-          fb.textContent = (aff.amazonTag || aff.rakutenId)
+          fb.textContent = (aff.amazonTag || aff.rakutenId || aff.rakutenAppId)
             ? "✓ 保存しました。好きな曲のプレビューに購入リンクが表示されます"
             : "✓ 保存しました。IDが未設定のため、購入リンクは表示されません";
         }
@@ -9627,9 +9657,128 @@
     } else {
       inner = '<p class="ad-slot-ph">広告</p>';
     }
+    /* 上部枠には推し名（とジャンル）を data 属性で持たせておく。
+       楽天アプリIDが設定されていれば、描画後に
+       hydrateRakutenAdSlots() が楽天市場の商品（画像付き）へ
+       差し替える。差し替えが起きるまでは従来のバナーがそのまま
+       表示され、取得に失敗しても見た目は変わらない。 */
+    var slotAttrs = "";
+    if(position === "top" && name){
+      var genre = String(((data.fields || {})["f-genre"]) || "").trim();
+      slotAttrs = ' data-rakuten-kw="' + esc(name) + '"' + (genre ? ' data-rakuten-genre="' + esc(genre) + '"' : '');
+    }
     return '<div class="pv-ad" aria-label="広告">'
       + '<div class="top-ad-head"><span class="pr-badge">PR</span><span class="top-ad-label">広告</span></div>'
-      + '<div class="ad-slot" data-ad-slot="profile-' + position + '" data-ad-own="1">' + inner + '</div></div>';
+      + '<div class="ad-slot" data-ad-slot="profile-' + position + '" data-ad-own="1"' + slotAttrs + '>' + inner + '</div></div>';
+  }
+
+  /* ---------- rakuten item search (profile top ad) ----------
+     楽天ウェブサービスのアプリID（運営者設定の rakutenAppId）が
+     設定されているときだけ、プロフィールの上部広告枠の中身を、
+     その推しの名前で検索した楽天市場の商品（画像・商品名・価格・
+     アフィリエイトリンク）に差し替える。取得は JSONP（callback
+     パラメータ）で行う。並びはレビュー件数の多い順（売れ筋寄り）。
+     アプリID未設定・通信失敗・該当商品なしのときは枠に触らず、
+     従来のバナー（そのプロフィールの曲／名前の検索リンク）の
+     ままにする。推し名だけでは商品が2件未満しか取れないときは
+     「推し名＋グッズ」でも探し、より多く取れた方を表示する。 */
+  var RAKUTEN_ITEM_SEARCH_URL = "https://app.rakuten.co.jp/services/api/IchibaItem/Search/20220601";
+  var rakutenJsonpSeq = 0;
+  function rakutenSearchItems(keyword, aff, done){
+    var appId = String((aff && aff.rakutenAppId) || "").trim();
+    var kw = String(keyword || "").trim();
+    if(!appId || !kw){ done(null); return; }
+    var finished = false;
+    function finish(items){ if(finished) return; finished = true; done(items); }
+    function attempt(sortValue, isRetry){
+      var cbName = "__oshilinkRakutenCb" + (++rakutenJsonpSeq);
+      var script = document.createElement("script");
+      var timer = setTimeout(function(){ cleanup(); finish(null); }, 9000);
+      function cleanup(){
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch(e){ window[cbName] = undefined; }
+        if(script.parentNode) script.parentNode.removeChild(script);
+      }
+      window[cbName] = function(res){
+        cleanup();
+        if(!res || res.error || !Array.isArray(res.Items)){
+          /* ソート指定が受け付けられなかった場合などは、標準順で
+             1回だけ再試行する。それでも駄目なら失敗として返す。 */
+          if(!isRetry){ attempt("standard", true); return; }
+          finish(null);
+          return;
+        }
+        var items = [];
+        res.Items.forEach(function(w){
+          var it = (w && w.Item) ? w.Item : null;
+          if(!it) return;
+          var img = "";
+          if(Array.isArray(it.mediumImageUrls) && it.mediumImageUrls.length) img = String((it.mediumImageUrls[0] || {}).imageUrl || "");
+          if(!img && Array.isArray(it.smallImageUrls) && it.smallImageUrls.length) img = String((it.smallImageUrls[0] || {}).imageUrl || "");
+          var url = String(it.affiliateUrl || it.itemUrl || "");
+          var itemName = String(it.itemName || "").trim();
+          if(!img || !url || !itemName) return;
+          items.push({ name: itemName, price: Number(it.itemPrice) || 0, url: url, img: img });
+        });
+        finish(items);
+      };
+      script.onerror = function(){ cleanup(); finish(null); };
+      var params = [
+        "format=json",
+        "applicationId=" + encodeURIComponent(appId),
+        "keyword=" + encodeURIComponent(kw),
+        "hits=8",
+        "imageFlag=1",
+        "sort=" + encodeURIComponent(sortValue),
+        "callback=" + cbName
+      ];
+      if(aff.rakutenId) params.push("affiliateId=" + encodeURIComponent(String(aff.rakutenId).trim()));
+      script.src = RAKUTEN_ITEM_SEARCH_URL + "?" + params.join("&");
+      document.head.appendChild(script);
+    }
+    attempt("-reviewCount", false);
+  }
+  function rakutenProductsHtml(items, keyword){
+    var cards = "";
+    items.slice(0, 4).forEach(function(it){
+      var priceText = it.price ? it.price.toLocaleString("ja-JP") + "円" : "";
+      cards += '<a class="ad-product" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer sponsored">'
+        + '<img class="ad-product-img" src="' + esc(it.img) + '" alt="" loading="lazy" />'
+        + '<span class="ad-product-name">' + esc(it.name) + '</span>'
+        + (priceText ? '<span class="ad-product-price">' + esc(priceText) + '</span>' : '')
+        + '</a>';
+    });
+    /* .ad-slot は display:flex なので、商品行と注記は1つの
+       ラッパーにまとめて縦に積む（横に回り込ませない）。 */
+    return '<div class="ad-products-wrap"><div class="ad-products">' + cards + '</div>'
+      + '<p class="ad-products-note">楽天市場で「' + esc(keyword) + '」の関連商品を探しました</p></div>';
+  }
+  function hydrateRakutenAdSlots(){
+    var aff = readAffiliateSettings();
+    if(!String(aff.rakutenAppId || "").trim()) return;
+    var slots = document.querySelectorAll('.ad-slot[data-rakuten-kw]');
+    slots.forEach(function(slot){
+      if(slot.getAttribute("data-rakuten-state")) return;
+      slot.setAttribute("data-rakuten-state", "loading");
+      var kw = slot.getAttribute("data-rakuten-kw") || "";
+      rakutenSearchItems(kw, aff, function(items){
+        if(items && items.length >= 2){
+          slot.innerHTML = rakutenProductsHtml(items, kw);
+          slot.setAttribute("data-rakuten-state", "done");
+          return;
+        }
+        rakutenSearchItems(kw + " グッズ", aff, function(items2){
+          var best = (items2 && items2.length) ? items2 : items;
+          if(best && best.length){
+            slot.innerHTML = rakutenProductsHtml(best, kw);
+            slot.setAttribute("data-rakuten-state", "done");
+          } else {
+            /* 商品が取れなければ従来のバナーのまま */
+            slot.setAttribute("data-rakuten-state", "empty");
+          }
+        });
+      });
+    });
   }
 
   /* ---------- ad slots: fallback banner ----------
