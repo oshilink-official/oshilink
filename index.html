@@ -1785,7 +1785,7 @@
     <form id="registerForm" novalidate hidden>
       <div class="field">
         <label for="reg-name">表示名（ニックネーム）<span class="req">必須</span></label>
-        <input type="text" id="reg-name" placeholder="例：さや" autocomplete="nickname" />
+        <input type="text" id="reg-name" placeholder="例：oshilink" autocomplete="nickname" />
       </div>
       <div class="field">
         <label for="reg-email">メールアドレス<span class="req">必須</span></label>
@@ -2337,7 +2337,7 @@
     <div class="legal-sec">
       <h3><span class="legal-no">1.</span>保存される情報と保存場所</h3>
       <p>ログインしていない状態（ゲスト）で作成した推しプロフィール、布教シート、お気に入り、アフィリエイトIDなどのデータは、利用中の端末のブラウザ内（localStorage等）にのみ保存され、サーバーへ送信されることはありません。この場合、別の端末や別のブラウザでは保存内容は引き継がれず、ブラウザのデータを削除すると保存内容も一緒に消えます。</p>
-      <p>アカウント登録をしてログインした場合は、登録情報（表示名・ユーザーID・メールアドレス・パスワードのハッシュ）と、ログイン中に保存したプロフィールやアップロードした画像が、運営者が利用する外部のサーバーに保存されます。これは、アカウントの本人確認のためと、別の端末からでも同じプロフィールを使えるようにし、公開ページを表示するために必要な保存です。ログイン状態は、利用中の端末のブラウザ内に保存されます。</p>
+      <p>アカウント登録をしてログインした場合は、登録情報（表示名・メールアドレス・パスワードのハッシュ）と、ログイン中に保存したプロフィールやアップロードした画像が、運営者が利用する外部のサーバーに保存されます。これは、アカウントの本人確認のためと、別の端末からでも同じプロフィールを使えるようにし、公開ページを表示するために必要な保存です。ログイン状態は、利用中の端末のブラウザ内に保存されます。</p>
       <p>データの削除は、マイページからの削除や、ブラウザの設定からいつでも行えます。</p>
     </div>
     <div class="legal-sec">
@@ -6866,7 +6866,7 @@
     try {
       if(!Sb.available()) return Promise.resolve([]);
       if(sbPublicProfilesCache) return Promise.resolve(sbPublicProfilesCache);
-      return Sb.client.from("profiles").select("*").eq("visibility", "public").limit(200)
+      return Sb.client.from("profiles").select("slug, name, genre, visibility, data, updated_at").eq("visibility", "public").limit(200)
         .then(function(res){
           if(!res || res.error || !Array.isArray(res.data)) return [];
           var out = [];
@@ -6885,7 +6885,7 @@
     try {
       var target = String(slug || "").trim().replace(/^@+/, "").toLowerCase();
       if(!Sb.available() || !target) return Promise.resolve(null);
-      return Sb.client.from("profiles").select("*").eq("slug", target).limit(1)
+      return Sb.client.from("profiles").select("slug, name, genre, visibility, data, updated_at").eq("slug", target).limit(1)
         .then(function(res){
           if(!res || res.error || !Array.isArray(res.data) || !res.data.length) return null;
           var en = sbRowToEntry(res.data[0]);
