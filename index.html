@@ -275,6 +275,11 @@
   .fav-card-photo img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block}
   .fav-card-photo svg{width:52px; height:52px; display:block}
   .fav-card-name{flex:none; background:#ff8fd0; color:#2e1422; font-size:15.5px; font-weight:900; line-height:1.35; padding:12px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .fav-card-count{position:absolute; top:10px; left:10px; z-index:2; background:rgba(46,20,34,.86); color:#fff; font-size:12px; font-weight:800; line-height:1.3; padding:5px 10px; border-radius:999px}
+  .fav-card-sub{display:block; font-size:11.5px; font-weight:700; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .search-group-head{margin-bottom:14px}
+  .search-group-title{font-size:18px; font-weight:900; margin:12px 0 0; color:#3a1026}
+  .search-group-title .search-group-count{color:#d6337f}
   /* ===== 推し検索 ===== */
   .search-intro{margin:0 0 14px; font-size:13px; color:var(--dim); line-height:1.75}
   .search-grid{display:flex; flex-direction:column; gap:0}
@@ -8265,6 +8270,93 @@
     }
     return true;
   }
+  /* ---------- 同一人物のグループ化（試験実装） ----------
+     同じ推しを複数の人が登録していると、検索結果に同じ人物の
+     カードが何枚も並んでしまう。そこで「正規化した名前が一致」
+     かつ「ジャンルが一致」するものを同一人物とみなし、結果では
+     1枚のカードにまとめて「この推しのページ ○件」と出す。
+     名前の正規化: スペース（半角・全角）をすべて取り、全角英数字は
+     半角にして小文字にそろえる（「瀬名 悠」「瀬名　悠」「瀬名悠」は
+     同一）。漢字の表記が違う場合は別グループのままにする。
+     戻すときは backups/index-2026-11-30-pre-search-grouping.html から復元。 */
+  var lastSearchGroups = [];
+  function normalizePersonName(s){
+    var t = String(s == null ? "" : s).trim();
+    t = t.replace(/[Ａ-Ｚａ-ｚ０-９]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
+    t = t.toLowerCase();
+    t = t.replace(/[\s　]/g, "");
+    return t;
+  }
+  function searchGenreKey(p){
+    var gs = (p.genres && p.genres.length) ? p.genres : (p.genre ? [p.genre] : []);
+    return gs.map(function(g){ return normalizeSearchText(g); }).filter(Boolean).sort().join("|");
+  }
+  /* 代表カードに使う1件を選ぶための情報量スコア */
+  function searchGroupScore(p){
+    var s = 0;
+    if(p.img) s += 4;
+    if(p.pointsText) s += Math.min(3, p.pointsText.length / 20);
+    if(p.tags && p.tags.length) s += 1;
+    if(p.birthText) s += 1;
+    if(p.colorName) s += 1;
+    if(p.data) s += 1;
+    return s;
+  }
+  function groupSearchResults(results){
+    var order = [], byKey = {};
+    results.forEach(function(p){
+      var nk = normalizePersonName(p.name);
+      /* 名前未入力のものはまとめず、1件ずつ別グループにする */
+      var key = nk ? (nk + "\n" + searchGenreKey(p)) : ("__solo__" + String(p.id));
+      if(!byKey[key]){ byKey[key] = { key: key, members: [] }; order.push(byKey[key]); }
+      byKey[key].members.push(p);
+    });
+    order.forEach(function(g){
+      var best = g.members[0], bs = -1;
+      g.members.forEach(function(p){ var s = searchGroupScore(p); if(s > bs){ bs = s; best = p; } });
+      g.rep = best;
+    });
+    return order;
+  }
+  function searchGroupCardHtml(g, gi){
+    var p = g.rep || g.members[0];
+    var simg = safeImgSrc(p.img);
+    return '<button type="button" class="fav-card" data-search-group="' + gi + '" aria-label="' + esc(p.name || "名前未入力") + 'のページ一覧を見る">'
+      + '<span class="fav-card-photo">' + (simg ? '<img src="' + esc(simg) + '" alt="" />' : OSHI_PHOTO_PH) + '<span class="fav-card-count">この推しのページ ' + g.members.length + '件</span></span>'
+      + '<span class="fav-card-name">' + esc(p.name || "名前未入力") + '</span></button>';
+  }
+  /* グループ内の各ページのカード: 写真と名前だけでは区別がつかない
+     ため、ジャンル／メンバーカラー／誕生日を小さく添える */
+  function searchGroupMemberCardHtml(p){
+    var simg = safeImgSrc(p.img);
+    var subs = [];
+    if(p.genre) subs.push(p.genre);
+    if(p.colorName) subs.push("メンバーカラー：" + p.colorName);
+    if(p.birthText) subs.push(p.birthText);
+    var sub = subs.join(" ・ ");
+    if(!sub && p.pointsText) sub = String(p.pointsText).split("\n")[0];
+    return '<button type="button" class="fav-card" data-search-card data-search-id="' + esc(p.id) + '" aria-label="' + esc(p.name || "名前未入力") + 'のプロフィールを見る">'
+      + '<span class="fav-card-photo">' + (simg ? '<img src="' + esc(simg) + '" alt="" />' : OSHI_PHOTO_PH) + '</span>'
+      + '<span class="fav-card-name">' + esc(p.name || "名前未入力") + (sub ? '<span class="fav-card-sub">' + esc(sub) + '</span>' : '') + '</span></button>';
+  }
+  /* グループカードをタップ: その人物のページ一覧を結果エリアに
+     出す。「検索結果にもどる」でグループ化した一覧へ戻る。 */
+  function openSearchGroup(gi){
+    var g = lastSearchGroups[gi];
+    if(!g) return;
+    var box = $("searchResults");
+    if(!box) return;
+    var rep = g.rep || g.members[0];
+    var html = '<div class="search-group-head"><button type="button" class="btn-back" data-search-group-back>← 検索結果にもどる</button>'
+      + '<h3 class="search-group-title">' + esc(rep.name || "名前未入力") + ' のページ <span class="search-group-count">' + g.members.length + '件</span></h3></div>'
+      + '<div class="fav-grid">';
+    g.members.forEach(function(p){ html += searchGroupMemberCardHtml(p); });
+    html += '</div>';
+    box.innerHTML = html;
+    var countEl = $("searchResultCount");
+    if(countEl) countEl.textContent = g.members.length + "件";
+    window.scrollTo(0, 0);
+  }
   function searchCardHtml(p){
     var simg = safeImgSrc(p.img);
     return '<button type="button" class="fav-card" data-search-card data-search-id="' + esc(p.id) + '" aria-label="' + esc(p.name || "名前未入力") + 'のプロフィールを見る">'
@@ -8290,8 +8382,10 @@
     lastSearchData = all;
     var c = readSearchCriteria();
     var results = all.filter(function(p){ return matchesSearch(p, c); });
+    var groups = groupSearchResults(results);
+    lastSearchGroups = groups;
     var countEl = $("searchResultCount");
-    if(countEl) countEl.textContent = results.length + "人";
+    if(countEl) countEl.textContent = groups.length + "人";
     /* 適用中の条件の要約 */
     var active = [];
     if(normalizeSearchText(c.freeword)) active.push("フリーワード「" + c.freeword.trim() + "」");
@@ -8323,7 +8417,7 @@
       return;
     }
     var grid = "";
-    results.forEach(function(p){ grid += searchCardHtml(p); });
+    groups.forEach(function(g, gi){ grid += (g.members.length > 1) ? searchGroupCardHtml(g, gi) : searchCardHtml(g.members[0]); });
     box.innerHTML = '<div class="fav-grid">' + grid + '</div>';
   }
   /* ---------- 検索結果から開く推しプロフィールページ ----------
@@ -8881,6 +8975,9 @@
     /* 結果カードをタップしたら、その場に詳細を出すのではなく
        その推しのプロフィールページへ遷移する */
     $("searchResultsView").addEventListener("click", function(e){
+      var gcard = e.target.closest("[data-search-group]");
+      if(gcard){ openSearchGroup(+gcard.getAttribute("data-search-group")); return; }
+      if(e.target.closest("[data-search-group-back]")){ paintSearchResults(lastSearchData); window.scrollTo(0, 0); return; }
       var card = e.target.closest("[data-search-card]");
       if(card){ showSearchProfilePage(card.getAttribute("data-search-id")); return; }
     });
