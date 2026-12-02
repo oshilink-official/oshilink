@@ -678,6 +678,10 @@
   .mc-cat-label .req{color:var(--pink); font-size:11px; margin-left:4px}
   .mc-hint{margin:7px 0 0; font-size:11.5px; color:var(--faint); line-height:1.65}
   .mc-error{margin:8px 0 0; font-size:12px; font-weight:700; color:#c81e4a; line-height:1.65}
+  .color-label-opts{display:flex; flex-direction:column; gap:6px; margin:2px 0 6px}
+  .color-label-opt{display:flex; align-items:baseline; gap:7px; font-size:13px; font-weight:700; cursor:pointer; line-height:1.5}
+  .color-label-opt input{accent-color:var(--pink); transform:translateY(1px); flex:none}
+  .color-label-opt .color-label-desc{font-size:11.5px; font-weight:400; color:var(--faint)}
   .sns-row{display:flex; align-items:center; gap:10px; margin-bottom:10px}
   .sns-row:last-child{margin-bottom:0}
   .sns-ic{flex:none; width:40px; height:40px; border-radius:12px; background:var(--pink-soft); color:var(--pink); display:flex; align-items:center; justify-content:center}
@@ -2790,6 +2794,24 @@
      Single-select: picking another chip switches to it, tapping
      the picked chip again clears it. */
   var memberColorCategory = "";
+  /* The color row's title can be switched between メンバーカラー
+     (an official assigned color) and イメージカラー (an unofficial
+     color that symbolizes the person). Saved per profile as
+     opts.color.labelType; anything unset reads as "member". */
+  var colorLabelType = "member";
+  function normalizeColorLabelType(v){
+    return (v === "image" || v === "イメージカラー") ? "image" : "member";
+  }
+  function colorLabelText(v){
+    return normalizeColorLabelType(v) === "image" ? "イメージカラー" : "メンバーカラー";
+  }
+  function refreshColorLabelUI(){
+    document.querySelectorAll("[data-color-label-type]").forEach(function(inp){
+      inp.checked = (inp.getAttribute("data-color-label-type") === colorLabelType);
+    });
+    /* The editor's big heading stays 「推しカラー」 regardless of
+       the picked label type; only the displayed row title switches. */
+  }
   function memberColorHex(name){
     for(var i = 0; i < MEMBER_COLOR_CATEGORIES.length; i++){
       if(MEMBER_COLOR_CATEGORIES[i].name === name) return MEMBER_COLOR_CATEGORIES[i].hex;
@@ -2861,7 +2883,7 @@
   var OPTS = [
     { key:"nickname", label:"ニックネーム・愛称", ph:"" },
     { key:"group", label:"所属グループ", ph:"例：グループ名" },
-    { key:"color", label:"メンバーカラー", ph:"例：ピンク", color:true },
+    { key:"color", label:"推しカラー", ph:"例：ピンク", color:true },
     { key:"position", label:"担当・ポジション", ph:"例：メインボーカル" },
     { key:"debut", label:"活動開始日・デビュー日", date:true },
     { key:"fanname", label:"ファンネーム", ph:"例：ファンの総称" },
@@ -2874,7 +2896,7 @@
     var html = "";
     OPTS.forEach(function(o){
       html += '<div class="opt-row" id="optrow-' + o.key + '">'
-        + '<div class="opt-head"><b>' + esc(o.label) + '</b>'
+        + '<div class="opt-head"><b' + (o.color ? ' id="opt-label-color"' : '') + '>' + esc(o.label) + '</b>'
         + '<span class="sw"><input type="checkbox" id="opt-on-' + o.key + '" aria-label="' + esc(o.label) + 'を表示" /><i></i></span></div>'
         + '<div class="opt-body">';
       if(o.area){
@@ -2893,7 +2915,12 @@
         MEMBER_COLOR_CATEGORIES.forEach(function(c){
           catChips += '<button type="button" class="chip" data-member-color-cat="' + esc(c.name) + '" aria-pressed="false"><span class="color-dot" style="background:' + esc(c.hex) + '"></span>' + esc(c.name) + '</button>';
         });
-        html += '<input type="text" id="opt-val-color" placeholder="' + esc(o.ph) + '" autocomplete="off" />'
+        html += '<span class="mc-cat-label">項目名</span>'
+          + '<div class="color-label-opts" role="radiogroup" aria-label="カラーの項目名">'
+          + '<label class="color-label-opt"><input type="radio" name="colorLabelType" data-color-label-type="member" value="member" checked />メンバーカラー<span class="color-label-desc">担当しているカラー</span></label>'
+          + '<label class="color-label-opt"><input type="radio" name="colorLabelType" data-color-label-type="image" value="image" />イメージカラー<span class="color-label-desc">その人を象徴するカラー</span></label>'
+          + '</div>'
+          + '<input type="text" id="opt-val-color" placeholder="' + esc(o.ph) + '" autocomplete="off" />'
           + '<span class="mc-cat-label">検索用カテゴリ<span class="req">名前を入力した場合は必須</span></span>'
           + '<div class="chip-row" id="memberColorCatChips">' + catChips + '</div>'
           + '<p class="mc-hint">プロフィールに表示されるのは上の名前です。メンバーカラーがない場合は、名前もカテゴリも空欄のままで大丈夫です。名前を入力した場合は、推し検索で見つけられるよう、一番近い色のカテゴリを1つ選んでください。</p>'
@@ -2926,6 +2953,17 @@
         renderAll();
       });
     }
+    /* Color label type radios （メンバーカラー／イメージカラー）:
+       switching renames the row everywhere it is displayed. */
+    document.querySelectorAll("[data-color-label-type]").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        if(!inp.checked) return;
+        colorLabelType = normalizeColorLabelType(inp.getAttribute("data-color-label-type"));
+        refreshColorLabelUI();
+        renderAll();
+      });
+    });
+    refreshColorLabelUI();
   }
   function optRows(){
     var rows = [];
@@ -2939,7 +2977,7 @@
         var disp = v || memberColorCategory;
         if(!disp) return;
         var hex = memberColorHex(memberColorCategory) || "#ff7ac0";
-        rows.push({ label:o.label, html:'<span class="color-dot" style="background:' + esc(hex) + '"></span>' + esc(disp) });
+        rows.push({ label:colorLabelText(colorLabelType), html:'<span class="color-dot" style="background:' + esc(hex) + '"></span>' + esc(disp) });
         return;
       }
       if(!v) return;
@@ -4225,6 +4263,8 @@
         var valEl = $("opt-val-" + o.key); if(valEl) valEl.value = "";
       });
       memberColorCategory = "";
+      colorLabelType = "member";
+      refreshColorLabelUI();
       refreshMemberColorCatChips();
       updateMemberColorCatError();
       state.design = "simple";
@@ -4757,7 +4797,7 @@
     var opts = {};
     OPTS.forEach(function(o){
       var onEl = $("opt-on-" + o.key), valEl = $("opt-val-" + o.key);
-      opts[o.key] = { on: !!(onEl && onEl.checked), val: valEl ? valEl.value : "", color: o.color ? memberColorHex(memberColorCategory) : "", category: o.color ? memberColorCategory : "" };
+      opts[o.key] = { on: !!(onEl && onEl.checked), val: valEl ? valEl.value : "", color: o.color ? memberColorHex(memberColorCategory) : "", category: o.color ? memberColorCategory : "", labelType: o.color ? colorLabelType : "" };
     });
     return {
       name: $("f-name").value.trim(), furigana: $("f-furigana").value.trim(), genre: $("f-genre").value,
@@ -7720,6 +7760,8 @@
       /* The share page's design / color are independent of the
          profile's, so resetting the profile leaves spState alone. */
       memberColorCategory = "";
+      colorLabelType = "member";
+      if(typeof refreshColorLabelUI === "function") refreshColorLabelUI();
       if(typeof refreshMemberColorCatChips === "function") refreshMemberColorCatChips();
       if(typeof updateMemberColorCatError === "function") updateMemberColorCatError();
       state.profileImg = "";
@@ -8096,6 +8138,7 @@
         zodiac: (bm && bd) ? zodiacOf(bm, bd) : "",
         origin: originSel, originDisplay: originDisp,
         colorName: (opts.color && opts.color.on) ? (String(opts.color.val || "").trim() || inferMemberColorCategory(opts.color)) : "",
+        colorLabel: colorLabelText(opts.color && opts.color.labelType),
         colorCategory: (opts.color && opts.color.on) ? inferMemberColorCategory(opts.color) : "",
         colorHex: (opts.color && opts.color.on) ? (String(opts.color.color || "") || memberColorHex(inferMemberColorCategory(opts.color))) : "",
         tags: tags,
@@ -8129,6 +8172,7 @@
       zodiac: String(o.zodiac || "").trim() || ((om && od) ? zodiacOf(om, od) : ""),
       origin: String(o.origin || "").trim(), originDisplay: String(o.origin || "").trim(),
       colorName: String(o.memberColor || o.colorName || "").trim() || inferMemberColorCategory({ category: o.colorCategory || o.memberColorCategory || "", val: o.memberColor || o.colorName || "", color: o.colorHex || o.memberColorHex || "" }),
+      colorLabel: colorLabelText(o.colorLabelType || o.colorLabel || (o.data && o.data.opts && o.data.opts.color && o.data.opts.color.labelType)),
       colorCategory: inferMemberColorCategory({ category: o.colorCategory || o.memberColorCategory || "", val: o.memberColor || o.colorName || "", color: o.colorHex || o.memberColorHex || "" }),
       colorHex: String(o.colorHex || o.memberColorHex || "") || memberColorHex(inferMemberColorCategory({ category: o.colorCategory || o.memberColorCategory || "", val: o.memberColor || o.colorName || "", color: o.colorHex || o.memberColorHex || "" })),
       tags: Array.isArray(o.tags) ? o.tags.slice() : [],
@@ -8611,7 +8655,7 @@
         var disp = v || cat;
         if(!disp) return;
         var hex = memberColorHex(cat) || String(saved.color || "") || "#ff7ac0";
-        rows += '<tr><th>' + esc(o.label) + '</th><td><span class="color-dot" style="background:' + esc(hex) + '"></span>' + esc(disp) + '</td></tr>';
+        rows += '<tr><th>' + esc(colorLabelText(saved.labelType)) + '</th><td><span class="color-dot" style="background:' + esc(hex) + '"></span>' + esc(disp) + '</td></tr>';
         return;
       }
       if(!v) return;
@@ -8734,7 +8778,7 @@
     if(p.birthText) rows += '<tr><th>生年月日</th><td>' + esc(p.birthText) + '</td></tr>';
     if(p.zodiac) rows += '<tr><th>星座</th><td>' + esc(p.zodiac) + '</td></tr>';
     if(p.originDisplay) rows += '<tr><th>出身地</th><td>' + esc(p.originDisplay) + '</td></tr>';
-    if(p.colorName) rows += '<tr><th>メンバーカラー</th><td>' + (p.colorHex ? '<span class="color-dot" style="background:' + esc(p.colorHex) + '"></span>' : '') + esc(p.colorName) + '</td></tr>';
+    if(p.colorName) rows += '<tr><th>' + esc(p.colorLabel || "メンバーカラー") + '</th><td>' + (p.colorHex ? '<span class="color-dot" style="background:' + esc(p.colorHex) + '"></span>' : '') + esc(p.colorName) + '</td></tr>';
     if(rows) html += secHead(IC.user, "プロフィール") + '<table class="info-table">' + rows + '</table></div>';
     var ptHtml = "";
     var seenTags = {};
@@ -9975,7 +10019,8 @@
         on: !!(onEl && onEl.checked),
         val: valEl ? valEl.value : "",
         color: o.color ? memberColorHex(memberColorCategory) : "",
-        category: o.color ? memberColorCategory : ""
+        category: o.color ? memberColorCategory : "",
+        labelType: o.color ? colorLabelType : ""
       };
     });
     return {
@@ -10157,6 +10202,8 @@
           /* Restore the category pick; older saves (color-picker
              hex only) are mapped onto a category where possible. */
           memberColorCategory = inferMemberColorCategory(saved);
+          colorLabelType = normalizeColorLabelType(saved.labelType);
+          refreshColorLabelUI();
           refreshMemberColorCatChips();
           updateMemberColorCatError();
         }
