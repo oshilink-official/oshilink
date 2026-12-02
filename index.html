@@ -913,7 +913,7 @@
      58.5cqw, so a 47.5% share of the 92.4cqw inner width gives the
      photo a 43.9cqw width — 43.9 / 58.5 = 0.75. The right column
      takes the remaining ~45cqw instead of the old ~59cqw. */
-  .og-photo{flex:none; width:47.5%; border-radius:1.4cqw; overflow:hidden; border:.7cqw solid #fff; box-shadow:0 1px 6px rgba(58,16,38,.18); position:relative}
+  .og-photo{flex:none; width:47.5%; border-radius:1.4cqw; overflow:hidden; border:.25cqw solid #fff; box-shadow:0 1px 6px rgba(58,16,38,.18); position:relative}
   .og-photo img{width:100%; height:100%; object-fit:cover; display:block}
   .og-photo-ph{position:absolute; inset:0; display:flex; align-items:center; justify-content:center}
   .og-photo-ph svg{width:58%; height:auto; display:block}
@@ -921,18 +921,13 @@
   .og-nameband{border-radius:1.4cqw; padding:2.4% 4%; text-align:center; color:#fff; overflow:hidden}
   .og-furi{font-size:2.4cqw; font-weight:700; letter-spacing:.24em; text-indent:.24em; white-space:nowrap; overflow:hidden; line-height:1.35}
   .og-name{font-size:5cqw; font-weight:900; white-space:nowrap; overflow:hidden; line-height:1.28}
-  .og-table{background:#fff; border:.55cqw solid; border-radius:1.6cqw; padding:2% 4.2%}
+  .og-table{background:#fff; border:.2cqw solid; border-radius:1.6cqw; padding:2% 4.2%}
   .og-row{display:flex; gap:4%; padding:.55% 0; border-bottom:1px solid; font-size:2.6cqw; line-height:1.4}
   .og-row:last-child{border-bottom:none}
   .og-row .k{flex:none; width:31%; font-weight:900}
   .og-row .v{font-weight:700; color:#3a1026; overflow-wrap:anywhere; min-width:0}
-  .og-points{position:relative; flex:1; background:#fff; border:.55cqw solid; border-radius:1.6cqw; padding:3.2% 4.2% 2.2%; min-height:0}
-  .og-points .p-label{position:absolute; top:-1.7cqw; left:3.2%; padding:0 .6cqw; font-size:2.55cqw; font-weight:900; line-height:1.3; white-space:nowrap; color:#fff;
-    text-shadow:
-      .07em 0 0 var(--ol), -.07em 0 0 var(--ol), 0 .07em 0 var(--ol), 0 -.07em 0 var(--ol),
-      .05em .05em 0 var(--ol), -.05em .05em 0 var(--ol), .05em -.05em 0 var(--ol), -.05em -.05em 0 var(--ol),
-      .14em 0 0 var(--ol), -.14em 0 0 var(--ol), 0 .14em 0 var(--ol), 0 -.14em 0 var(--ol),
-      .1em .1em 0 var(--ol), -.1em .1em 0 var(--ol), .1em -.1em 0 var(--ol), -.1em -.1em 0 var(--ol)}
+  .og-points{position:relative; flex:1; background:#fff; border:.2cqw solid; border-radius:1.6cqw; padding:3.2% 4.2% 2.2%; min-height:0}
+  .og-points .p-label{position:absolute; top:-1.55cqw; left:3.2%; padding:.35cqw 1.1cqw; font-size:2.55cqw; font-weight:900; line-height:1.3; white-space:nowrap; color:#fff; background:var(--ol); border-radius:1cqw}
   .og-points-txt{font-size:2.8cqw; line-height:1.5; color:#3a1026; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere}
   .sp-actions .share-row{margin-top:2px}
   /* ===== share page: step flow (design / color / content / share) ===== */
@@ -1011,7 +1006,7 @@
      ONE white panel framed in that color — the same system as the
      profile preview's シンプル design (white panel + color frame,
      everything connected on the panel) */
-  .og-simple .og-main{background:#fff; border:.55cqw solid var(--og-edge,#ef6aa5); border-radius:1.8cqw; margin:2.2cqw 3.2cqw; height:calc(90% - 4.4cqw); padding:2cqw 2.6cqw}
+  .og-simple .og-main{background:#fff; border:.2cqw solid var(--og-edge,#ef6aa5); border-radius:1.8cqw; margin:2.2cqw 3.2cqw; height:calc(90% - 4.4cqw); padding:2cqw 2.6cqw}
   /* profile preview, ダークカラー design: text that inherits its
      color (the entered values, the name, headings, card text…)
      renders near-white so it stays readable on the deep background.
@@ -5011,6 +5006,9 @@
     var pc = isLight ? hexRgb(edge) : c;
     var darkText = isLight ? darkerHex(acc, 0.42) : dark;
     var bandText = isLight ? "#3a1026" : "#ffffff";
+    /* prototype: thin, pale frames (design-thin-proto) */
+    var pale = lightenHex(edge, 0.58);
+    var frameCol = site ? "rgba(" + c.r + "," + c.g + "," + c.b + ",.55)" : pale;
     /* 推しLinkカラー design: the background is not a fixed plum —
        it is a deep, muted tone of the chosen color, so the whole
        card sits in the same color family as its frames and labels. */
@@ -5020,7 +5018,7 @@
     var thumbStyle = site
       ? "background:linear-gradient(165deg," + bgHi + " 0%," + bgMid + " 55%," + bgLo + " 100%);"
       : simple
-        ? "background:" + lightenHex(edge, 0.93) + ";--og-edge:" + edge + ";"
+        ? "background:" + lightenHex(edge, 0.93) + ";--og-edge:" + pale + ";"
         : "background-color:#ffffff;background-image:linear-gradient(90deg, rgba(" + pc.r + "," + pc.g + "," + pc.b + ",.30) 50%, transparent 50%),linear-gradient(rgba(" + pc.r + "," + pc.g + "," + pc.b + ",.30) 50%, transparent 50%);background-size:2.632% 3.672%;";
     var h = '<div class="og-thumb' + (site ? " og-site" : "") + (simple ? " og-simple" : "") + '" style="' + thumbStyle + '">';
     h += '<div class="og-topband" style="' + (site ? "background:rgba(0,0,0,.28);color:" + light : "color:" + darkText) + '">詳しいプロフィールは推しLinkで公開中</div>';
@@ -5028,7 +5026,7 @@
     var photoBg = site
       ? "linear-gradient(165deg, " + deepToneHex(acc, 0.26) + ", " + bgMid + ")"
       : (d.img ? "linear-gradient(165deg, rgba(" + pc.r + "," + pc.g + "," + pc.b + ",.38), rgba(" + pc.r + "," + pc.g + "," + pc.b + ",.68))" : "#ffffff");
-    h += '<div class="og-photo" style="background:' + photoBg + (simple ? ";border-color:" + edge : "") + '">';
+    h += '<div class="og-photo" style="background:' + photoBg + (simple ? ";border-color:" + pale : "") + '">';
     if(d.img){
       h += '<img src="' + esc(safeImgSrc(d.img)) + '" alt="プロフィール写真" />';
     } else if(site){
@@ -5038,7 +5036,7 @@
     }
     h += '</div>';
     h += '<div class="og-right">';
-    h += '<div class="og-nameband" style="background:' + acc + ';color:' + bandText + (isLight && !site ? ';box-shadow:inset 0 0 0 2px ' + edge : '') + '">';
+    h += '<div class="og-nameband" style="background:' + acc + ';color:' + bandText + (isLight && !site ? ';box-shadow:inset 0 0 0 1px ' + edge : '') + '">';
     if(d.furigana) h += '<div class="og-furi">' + esc(d.furigana) + '</div>';
     /* An unfilled name shows 「名前」 in the band, like the fixed
        samples (「推しLinkって？」 slides / X display example), so a
@@ -5049,11 +5047,11 @@
        (drawThumbImage) still uses the real name. */
     h += '<div class="og-name">' + esc(d.name || d.namePlaceholder || "名前") + '</div></div>';
     if(d.rows.length){
-      h += '<div class="og-table" style="border-color:' + (site ? acc : edge) + (site ? ";background:rgba(255,255,255,.05)" : "") + '">';
+      h += '<div class="og-table" style="border-color:' + frameCol + (site ? ";background:rgba(255,255,255,.05)" : "") + '">';
       d.rows.forEach(function(r, i){
         var rowStyle = site
           ? "border-color:rgba(255,255,255,.16)"
-          : "border-color:rgba(" + pc.r + "," + pc.g + "," + pc.b + ",.35)";
+          : "border-color:rgba(" + pc.r + "," + pc.g + "," + pc.b + ",.20)";
         /* Black accent on the site design: the background turns
            near-black, so a merely lightened accent for the item
            labels would sink into it — render the labels pure white
@@ -5063,7 +5061,7 @@
       });
       h += '</div>';
     }
-    h += '<div class="og-points" style="border-color:' + (site ? acc : edge) + (site ? ";background:rgba(255,255,255,.05)" : "") + '"><span class="p-label" style="--ol:' + (site ? acc : edge) + '">推しポイント</span>'
+    h += '<div class="og-points" style="border-color:' + frameCol + (site ? ";background:rgba(255,255,255,.05)" : "") + '"><span class="p-label" style="--ol:' + (site ? acc : edge) + '">推しポイント</span>'
       + '<div class="og-points-txt">' + esc(d.points || "") + '</div></div>';
     h += '</div></div></div>';
     return h;
@@ -5220,6 +5218,10 @@
     var pc = isLight ? hexRgb(edge) : c;
     var darkText = isLight ? darkerHex(acc, 0.42) : dark;
     var bandText = isLight ? "#3a1026" : "#ffffff";
+    /* prototype: thin, pale frames (design-thin-proto) */
+    var pale = lightenHex(edge, 0.58);
+    var frameW = 2.5;
+    var siteFrame = rgbaOf(c, 0.55);
     var bgHi = deepToneHex(acc, 0.20);
     var bgMid = deepToneHex(acc, 0.145);
     var bgLo = deepToneHex(acc, 0.10);
@@ -5263,11 +5265,11 @@
       if(simple){
         rrPath(ctx, innerX - 14, innerY - 12, innerW + 28, innerH + 24, 22);
         ctx.fillStyle = "#ffffff"; ctx.fill();
-        ctx.lineWidth = 6; ctx.strokeStyle = edge; ctx.stroke();
+        ctx.lineWidth = frameW; ctx.strokeStyle = pale; ctx.stroke();
       }
 
       /* photo */
-      var bw = 8, prad = 17;
+      var bw = 3, prad = 17;
       if(site){
         var pg = ctx.createLinearGradient(innerX, innerY, innerX + photoW, innerY + photoH);
         pg.addColorStop(0, deepToneHex(acc, 0.26)); pg.addColorStop(1, bgMid);
@@ -5294,7 +5296,7 @@
       }
       ctx.restore();
       rrPath(ctx, innerX, innerY, photoW, photoH, prad);
-      ctx.lineWidth = bw; ctx.strokeStyle = simple ? edge : "#ffffff"; ctx.stroke();
+      ctx.lineWidth = bw; ctx.strokeStyle = simple ? pale : "#ffffff"; ctx.stroke();
 
       /* right column */
       var nameH = 100, gapY = 14, tableH = 188;
@@ -5304,7 +5306,7 @@
       /* name band */
       rrPath(ctx, rightX, innerY, rightW, nameH, prad);
       ctx.fillStyle = acc; ctx.fill();
-      if(isLight && !site){ ctx.lineWidth = 3; ctx.strokeStyle = edge; ctx.stroke(); }
+      if(isLight && !site){ ctx.lineWidth = 1.5; ctx.strokeStyle = edge; ctx.stroke(); }
       ctx.fillStyle = bandText;
       ctx.textAlign = "center";
       var nameMaxW = rightW - 44;
@@ -5329,7 +5331,7 @@
       var tableY = innerY + nameH + gapY;
       rrPath(ctx, rightX, tableY, rightW, tableH, 19);
       ctx.fillStyle = site ? "rgba(255,255,255,.05)" : "#ffffff"; ctx.fill();
-      ctx.lineWidth = 6; ctx.strokeStyle = site ? acc : edge; ctx.stroke();
+      ctx.lineWidth = frameW; ctx.strokeStyle = site ? siteFrame : pale; ctx.stroke();
       var tPadX = 28, tPadY = 10;
       var rowH = (tableH - tPadY * 2) / Math.max(1, d.rows.length);
       var kW = (rightW - tPadX * 2) * 0.31;
@@ -5343,7 +5345,7 @@
           ctx.moveTo(rightX + 3, tableY + tPadY + rowH * i);
           ctx.lineTo(rightX + rightW - 3, tableY + tPadY + rowH * i);
           ctx.lineWidth = 1;
-          ctx.strokeStyle = site ? "rgba(255,255,255,.16)" : rgbaOf(pc, 0.35);
+          ctx.strokeStyle = site ? "rgba(255,255,255,.16)" : rgbaOf(pc, 0.20);
           ctx.stroke();
         }
         ctx.textAlign = "left"; ctx.textBaseline = "middle";
@@ -5356,15 +5358,19 @@
       /* points frame */
       rrPath(ctx, rightX, pointsY, rightW, pointsH, 19);
       ctx.fillStyle = site ? "rgba(255,255,255,.05)" : "#ffffff"; ctx.fill();
-      ctx.lineWidth = 6; ctx.strokeStyle = site ? acc : edge; ctx.stroke();
-      ctx.font = "900 23px " + FONT;
-      ctx.textAlign = "left"; ctx.textBaseline = "middle";
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = site ? acc : edge; ctx.lineWidth = 7;
+      ctx.lineWidth = frameW; ctx.strokeStyle = site ? siteFrame : pale; ctx.stroke();
+      /* prototype: the points label is a small filled tab riding on
+         the frame's top edge (was: outline-stroked text) */
       var labelTxt = "推しポイント";
-      ctx.strokeText(labelTxt, rightX + 22, pointsY + 1);
+      ctx.font = "900 23px " + FONT;
+      var tabPadX = 13, tabH = 30;
+      var tabW = ctx.measureText(labelTxt).width + tabPadX * 2;
+      rrPath(ctx, rightX + 22, pointsY - tabH / 2, tabW, tabH, 9);
+      ctx.fillStyle = edge; ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.fillText(labelTxt, rightX + 22, pointsY + 1);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(labelTxt, rightX + 22 + tabW / 2, pointsY + 1);
+      ctx.textAlign = "left"; /* the points body below assumes left align */
       var pPadX = 28, pTop = 30, pBot = 12;
       var pMaxW = rightW - pPadX * 2, pMaxH = pointsH - pTop - pBot;
       var pPx = 26, lines = [];
