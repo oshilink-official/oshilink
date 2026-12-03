@@ -322,12 +322,17 @@
      cards and no tap-to-open second step. */
   .sheet-panels{display:flex; flex-direction:column; gap:14px}
   .sheet-panels .oshi-detail{margin-top:0}
-  /* mypage: 推しプロフィールの管理 list — the same showing as
-     布教シートの管理: one detail panel per person (name, the
-     furigana / genre / design line, 編集する・削除する buttons),
-     stacked directly. No photo cards and no tap-to-open step. */
+  /* mypage: 推しプロフィールの管理 list — one merged detail panel
+     per person (name, the furigana / genre / design line, the
+     sheet's mini preview, 編集する・シートを編集/共有・削除する
+     buttons), stacked directly. No photo cards and no tap-to-open
+     step. A sheet saved by hand with no profile behind it (the
+     legacy single-sheet entry) is listed below them under its own
+     subheading, in the old sheet-panel form. */
   .profile-panels{display:flex; flex-direction:column; gap:14px}
   .profile-panels .oshi-detail{margin-top:0}
+  .mypage-subhead{margin:20px 0 10px; font-size:13px; font-weight:900; color:var(--pink); letter-spacing:.04em; display:flex; align-items:center; gap:8px}
+  .mypage-subhead::after{content:""; flex:1; height:1px; background:var(--border-soft)}
   .oshi-detail{margin-top:14px; border:1px solid var(--border-soft); background:var(--surface-3); border-radius:14px; padding:14px}
   .oshi-detail-name{font-size:17px; font-weight:900; line-height:1.4; overflow-wrap:anywhere}
   .oshi-detail-meta{margin-top:4px; font-size:13px; color:var(--dim); line-height:1.65; overflow-wrap:anywhere; white-space:pre-wrap}
@@ -1901,18 +1906,9 @@
     <button type="button" class="mypage-toggle" data-mp-nav="profiles">
       <span class="mypage-toggle-main">
         <span class="mypage-toggle-title">推しプロフィールの管理</span>
-        <span class="mypage-toggle-desc">この端末に保存された推しプロフィールです。編集へ進んだり、削除したりできます。</span>
+        <span class="mypage-toggle-desc">この端末に保存された推しプロフィールと布教シートです。編集・共有へ進んだり、削除したりできます。</span>
       </span>
       <span class="mypage-toggle-side"><span class="mypage-count" id="mypageProfilesCount" hidden></span><span class="mypage-chevron" aria-hidden="true">›</span></span>
-    </button>
-  </section>
-  <section class="fcard mypage-sec" aria-label="布教シートの管理">
-    <button type="button" class="mypage-toggle" data-mp-nav="sheets">
-      <span class="mypage-toggle-main">
-        <span class="mypage-toggle-title">布教シートの管理</span>
-        <span class="mypage-toggle-desc">保存された布教シート（共有ページ）の内容です。共有ページへ進んで確認・共有したり、削除したりできます。</span>
-      </span>
-      <span class="mypage-toggle-side"><span class="mypage-count" id="mypageSheetsCount" hidden></span><span class="mypage-chevron" aria-hidden="true">›</span></span>
     </button>
   </section>
   <section class="fcard mypage-sec" id="mypageFavsSection" aria-label="お気に入りにした推しプロフィール">
@@ -1934,15 +1930,6 @@
   <section class="fcard" aria-label="推しプロフィールの管理">
     <div id="mypageProfileList"></div>
     <div id="mypageProfileDetail"></div>
-  </section>
-</div>
-
-<div class="sub-wrap" id="mypageSheetsView" hidden>
-  <div class="ed-top">
-    <button type="button" class="btn-back" data-back-mypage>← もどる</button>
-    <h1>布教シートの管理</h1>
-  </div>
-  <section class="fcard" aria-label="布教シートの管理">
     <div id="mypageSheetList"></div>
     <div id="mypageSheetDetail"></div>
   </section>
@@ -2725,7 +2712,6 @@
   var GA_VIEW_NAMES = {
     mypageView: "mypage",
     mypageProfilesView: "mypage_profiles",
-    mypageSheetsView: "mypage_sheets",
     mypageFavsView: "favorites",
     searchView: "search",
     searchResultsView: "search_results",
@@ -7956,7 +7942,7 @@
 
   var DEFAULT_PAGE_TITLE = document.title;
   function hideSubViews(){
-    ["mypageView", "mypageProfilesView", "mypageSheetsView", "mypageFavsView", "searchView", "searchResultsView", "searchProfileView", "publicProfileView", "termsView", "newsView", "faqView", "premiumView", "adsView", "privacyView", "contactView", "tokushoView", "authView", "adminView"].forEach(function(id){
+    ["mypageView", "mypageProfilesView", "mypageFavsView", "searchView", "searchResultsView", "searchProfileView", "publicProfileView", "termsView", "newsView", "faqView", "premiumView", "adsView", "privacyView", "contactView", "tokushoView", "authView", "adminView"].forEach(function(id){
       var el = $(id);
       if(el) el.hidden = true;
     });
@@ -8199,6 +8185,40 @@
       + (meta.length ? '<div class="oshi-detail-meta">' + meta.join(" ・ ") + '</div>' : '')
       + '<div class="mypage-item-actions"><button type="button" class="mypage-btn mypage-btn-primary" data-mp-edit-profile="' + esc(en.id) + '">編集する</button><button type="button" class="mypage-btn" data-mp-delete-profile="' + esc(en.id) + '">削除する</button></div>'
       + '<div class="mypage-confirm" data-mp-delete-confirm-box hidden><p>このプロフィールを削除しますか？端末内の保存データが消えます。</p><div class="mypage-item-actions"><button type="button" class="mypage-btn mypage-btn-danger" data-mp-delete-profile-confirm="' + esc(en.id) + '">削除する</button><button type="button" class="mypage-btn" data-mp-delete-profile-cancel>キャンセル</button></div></div></div>';
+  }
+  /* 推しプロフィールの管理（統合）list item: ONE detail panel per
+     person covering both what the old プロフィール管理 panel did
+     (name, furigana / genre / design line, 編集する・削除する)
+     and what the old 布教シート管理 panel did (the sheet's mini
+     preview on the right, and a button into the sheet side of the
+     editor). Deleting uses deleteProfileById exactly as both old
+     panels did — a per-person sheet delete already removed the
+     profile and sheet together — and the confirmation copy says
+     so, as the old sheet panel's copy did. */
+  function mergedPanelHtml(en, enShare){
+    var d = en.data || {};
+    var meta = [];
+    var furi = d.fields ? String(d.fields["f-furigana"] || "").trim() : "";
+    var genre = d.fields ? String(d.fields["f-genre"] || "").trim() : "";
+    if(furi) meta.push(esc(furi));
+    if(genre) meta.push(esc(genre));
+    var dl = profileDesignLabel(d.design);
+    if(dl) meta.push("デザイン：" + esc(dl));
+    var smeta = [];
+    if(enShare && enShare.design){
+      var sdl = profileDesignLabel(enShare.design);
+      if(sdl) smeta.push("シートのデザイン：" + esc(sdl));
+    }
+    var points = "";
+    if(enShare && enShare.fields) points = String(enShare.fields["sp-points"] || "").trim();
+    if(!points && d.fields) points = String(d.fields["f-free"] || "").trim();
+    return '<div class="oshi-detail"><div class="oshi-detail-flex"><div class="oshi-detail-main"><div class="oshi-detail-head"><div class="oshi-detail-name">' + esc(entryName(d) || "名前未入力") + '</div>' + visBadgeHtml(d.visibility) + '</div>'
+      + (meta.length ? '<div class="oshi-detail-meta">' + meta.join(" ・ ") + '</div>' : '')
+      + (smeta.length ? '<div class="oshi-detail-meta">' + smeta.join(" ・ ") + '</div>' : '')
+      + (points ? '<div class="oshi-detail-meta">' + esc(points) + '</div>' : '')
+      + '<div class="mypage-item-actions"><button type="button" class="mypage-btn mypage-btn-primary" data-mp-edit-profile="' + esc(en.id) + '">編集する</button><button type="button" class="mypage-btn" data-mp-open-sheet="' + esc(en.id) + '">シートを編集・共有</button><button type="button" class="mypage-btn" data-mp-delete-profile="' + esc(en.id) + '">削除する</button></div>'
+      + '<div class="mypage-confirm" data-mp-delete-confirm-box hidden><p>この推しプロフィールを削除しますか？プロフィールと布教シートの保存データが一緒に消えます。</p><div class="mypage-item-actions"><button type="button" class="mypage-btn mypage-btn-danger" data-mp-delete-profile-confirm="' + esc(en.id) + '">削除する</button><button type="button" class="mypage-btn" data-mp-delete-profile-cancel>キャンセル</button></div></div></div>'
+      + '<div class="oshi-sheet-preview">' + ogThumbHtml(sheetThumbDataFor(d, enShare)) + '</div></div></div>';
   }
   function readFavorites(){
     var arr = readStoredJson(FAVORITES_STORAGE_KEY);
@@ -8450,7 +8470,7 @@
      detail panel, so a long name or long points text never spills
      out of the thumbnail. */
   function fitMpSheetThumbs(){
-    document.querySelectorAll("#mypageSheetDetail .og-thumb, #mypageSheetList .og-thumb").forEach(function(th){
+    document.querySelectorAll("#mypageSheetDetail .og-thumb, #mypageSheetList .og-thumb, #mypageProfileList .og-thumb").forEach(function(th){
       fitThumbName(th);
       fitThumbPoints(th);
     });
@@ -8469,23 +8489,25 @@
       }
     }
     var hasLegacySheetOnly = !profiles.length && !!(legacyShare && legacyShare.fields && String(legacyShare.fields["sp-name"] || "").trim());
-    paintCount("mypageProfilesCount", profiles.length);
-    paintCount("mypageSheetsCount", profiles.length + (hasLegacySheetOnly ? 1 : 0));
+    /* 統合された管理入口の件数: プロフィールの人数＋（プロフィールが
+       無いのに手入力シートだけが残っている場合は）その1件。 */
+    paintCount("mypageProfilesCount", profiles.length + (hasLegacySheetOnly ? 1 : 0));
     paintCount("mypageFavsCount", favorites.length);
     var profileList = $("mypageProfileList");
     var profileDetail = $("mypageProfileDetail");
     if(profileList){
       if(!profiles.length){
-        profileList.innerHTML = '<div class="mypage-empty"><p>保存されたプロフィールはまだありません</p><p class="mypage-empty-sub">プロフィールを作成して「保存する」を押すと、ここに表示されます。</p><button type="button" class="btn-create" data-mp-create-profile style="margin-top:12px">＋ プロフィールを作る</button></div>';
+        profileList.innerHTML = '<div class="mypage-empty"><p>保存されたプロフィールはまだありません</p><p class="mypage-empty-sub">プロフィールを作成して「保存する」を押すと、ここに表示されます。</p><button type="button" class="btn-create" data-mp-create-profile style="margin-top:12px">＋ プロフィールを作る</button><button type="button" class="btn-create" data-mp-create-sheet style="margin-top:12px">＋ 布教シートを作る</button></div>';
         if(profileDetail) profileDetail.innerHTML = "";
         selectedProfileId = null;
       } else {
-        /* Detail panels listed directly, one per person — the
-           same showing as 布教シートの管理. No photo-card grid
-           and no tap-to-open second step. */
+        /* Merged detail panels listed directly, one per person:
+           profile info, the sheet's mini preview, and buttons for
+           the profile tab, the sheet tab and deletion. No
+           photo-card grid and no tap-to-open second step. */
         var ppanels = "";
         profiles.forEach(function(en){
-          ppanels += profilePanelHtml(en);
+          ppanels += mergedPanelHtml(en, shareMap[en.id]);
         });
         profileList.innerHTML = '<div class="profile-panels">' + ppanels + '</div>';
         if(profileDetail) profileDetail.innerHTML = "";
@@ -8495,37 +8517,22 @@
     var sheetList = $("mypageSheetList");
     var sheetDetail = $("mypageSheetDetail");
     if(sheetList){
-      if(!profiles.length && !hasLegacySheetOnly){
-        sheetList.innerHTML = '<div class="mypage-empty"><p>保存された布教シートはまだありません</p><p class="mypage-empty-sub">共有ページで内容を作って「保存する」を押すと、ここに表示されます。</p><button type="button" class="btn-create" data-mp-create-sheet style="margin-top:12px">＋ 布教シートを作る</button></div>';
-        if(sheetDetail) sheetDetail.innerHTML = "";
-        selectedSheetId = null;
-      } else if(!profiles.length && hasLegacySheetOnly){
+      if(hasLegacySheetOnly){
+        /* プロフィールに紐付かない手入力の布教シート（旧形式の
+           単一保存）だけは、統合後もここに区分して出す。 */
         var lname = String(legacyShare.fields["sp-name"] || "").trim();
         var lmeta = [];
         var ldl = profileDesignLabel(legacyShare.design);
         if(ldl) lmeta.push("デザイン：" + esc(ldl));
         var lpoints = String(legacyShare.fields["sp-points"] || "").trim();
-        sheetList.innerHTML = '<div class="sheet-panels">' + sheetPanelHtml(lname, lmeta, lpoints, "__legacy", sheetThumbDataFromSp(legacyShare), legacyShare.visibility) + '</div>';
+        sheetList.innerHTML = '<h2 class="mypage-subhead">手入力の布教シート</h2><div class="sheet-panels">' + sheetPanelHtml(lname, lmeta, lpoints, "__legacy", sheetThumbDataFromSp(legacyShare), legacyShare.visibility) + '</div>';
         if(sheetDetail) sheetDetail.innerHTML = "";
       } else {
-        var spanels = "";
-        profiles.forEach(function(en){
-          var enShare = shareMap[en.id];
-          var pmeta = [];
-          /* Sheet label follows the sheet's own design when a
-             sheet is saved; with no saved sheet it matches the
-             preview, which falls back to the profile's design. */
-          var pdesign = (enShare && enShare.design) ? enShare.design
-            : (validThumbDesign(en.data && en.data.design) || "simple");
-          var pdl = profileDesignLabel(pdesign);
-          if(pdl) pmeta.push("デザイン：" + esc(pdl));
-          var ppoints = "";
-          if(enShare && enShare.fields) ppoints = String(enShare.fields["sp-points"] || "").trim();
-          if(!ppoints && en.data.fields) ppoints = String(en.data.fields["f-free"] || "").trim();
-          spanels += sheetPanelHtml(entryName(en.data), pmeta, ppoints, en.id, sheetThumbDataFor(en.data, enShare), enShare ? enShare.visibility : "private");
-        });
-        sheetList.innerHTML = '<div class="sheet-panels">' + spanels + '</div>';
+        /* Per-person sheets live inside the merged panels above
+           now; nothing separate to list here. */
+        sheetList.innerHTML = "";
         if(sheetDetail) sheetDetail.innerHTML = "";
+        selectedSheetId = null;
       }
     }
     var favList = $("mypageFavList");
@@ -9684,7 +9691,7 @@
       }
     });
   }
-  var MYPAGE_SECTION_VIEWS = { profiles:"mypageProfilesView", sheets:"mypageSheetsView", favs:"mypageFavsView" };
+  var MYPAGE_SECTION_VIEWS = { profiles:"mypageProfilesView", favs:"mypageFavsView" };
   function openMypageSection(key){
     var vid = MYPAGE_SECTION_VIEWS[key];
     if(vid) openSubView(vid);
@@ -9698,7 +9705,7 @@
     $("editorView").hidden = true;
     if($("sharePageView")) $("sharePageView").hidden = true;
     $(id).hidden = false;
-    if(id === "mypageView" || id === "mypageProfilesView" || id === "mypageSheetsView" || id === "mypageFavsView") renderMyPage();
+    if(id === "mypageView" || id === "mypageProfilesView" || id === "mypageFavsView") renderMyPage();
     if(id === "searchView") initSearch();
     if(id === "newsView") renderNewsList();
     if(id === "adminView") renderAdminPage();
@@ -9833,7 +9840,7 @@
     }
   }
   $("mypageView").addEventListener("click", handleMypageClick);
-  ["mypageProfilesView", "mypageSheetsView", "mypageFavsView"].forEach(function(vid){
+  ["mypageProfilesView", "mypageFavsView"].forEach(function(vid){
     var v = $(vid);
     if(v) v.addEventListener("click", handleMypageClick);
   });
