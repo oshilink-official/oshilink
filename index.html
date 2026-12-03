@@ -2460,7 +2460,7 @@
       </div>
       <div class="field" id="contactTargetField" hidden>
         <label for="contactTargetUrl">対象プロフィールのURL<span class="req">必須</span></label>
-        <input type="url" id="contactTargetUrl" placeholder="https://oshilink.com/?u=…" autocomplete="off" />
+        <input type="url" id="contactTargetUrl" placeholder="https://oshilink.com/…" autocomplete="off" />
         <p class="hint">削除を希望するプロフィールのページのURLを貼ってください。</p>
       </div>
       <div class="field">
@@ -3654,37 +3654,41 @@
   }
   var SITE_HASHTAG = "#推しLink";
   function profileNameForShare(){ return $("f-name").value.trim(); }
-  /* Published profile URL base. The production domain is not decided yet,
-     so the share URL is built from this setting plus the per-oshi query
-     parameter (?oshi=<name>) instead of reading the current page address.
-     A query parameter is used on purpose: a "#oshi=" fragment shows up in
-     X posts as a bogus hashtag. On launch, set SHARE_URL_BASE to the
-     absolute site URL (e.g. "https://…/") and og:url / og:image in the
-     head to absolute URLs as well.
+  /* Published profile URL base. Share URLs are built from this
+     base plus the per-profile slug as a path segment
+     (oshilink.com/<slug>) — see getShareUrl() below for the
+     canonical form and why the old "?u=" query form is no longer
+     generated for sharing.
      Until SHARE_URL_BASE is an absolute http(s) URL, getShareUrl()
      returns "" and every share action sends the share text only:
-     passing the relative "?oshi=…" string to X / LINE makes it show
-     up verbatim in the post, and it must never be copied or encoded
-     into a QR code either. */
+     a relative URL string must never be passed to X / LINE, copied,
+     or encoded into a QR code. */
   var SHARE_URL_BASE = "https://oshilink.com/";
   function hasShareUrl(){
     return /^https?:\/\//i.test(String(SHARE_URL_BASE || "").trim());
   }
   /* 共有用URL: そのプロフィールに slug（プロフィールID）が
-     ある場合は SHARE_URL_BASE + "?u=" + slug の形にする
-     （公開プロフィールページがその slug で開く）。slug が
-     無い場合は "" を返す（トップページのURLをその推しの
-     URLであるかのように見せない。呼び出し側は URL が空
-     なら URL 欄や URL 共有ボタンを出さず、ID設定を促す
-     案内に切り替える）。第2引数 slugOverride を渡したとき
-     はその slug だけを使う（他人 の公開プロフィールを
-     表示中など）。省略したときは、自分のプロフィール向け
-     に編集中プロフィール自身のID（ownProfileSlug）から
-     自動で補う。すべての共有経路（コピー・X・LINE・QR）
-     はこの関数を通るので、URLの形はここで一元管理する。 */
+     ある場合は SHARE_URL_BASE + slug（oshilink.com/<slug>）の
+     形にする。これが正規の共有URLで、Cloudflare Worker が
+     クローラには布教シート画像入りのカードを返し、人間の
+     訪問者はプロフィールページ（?u=<slug>）へ転送する。
+     旧形式の ?u=<slug> はサイトが開くための内部形式として
+     読み取りだけ残し、共有URLとしては生成しない（?u= 形式
+     では Worker のカード処理対象にならず、トップページの
+     カードになってしまうため）。slug が無い場合は "" を
+     返す（トップページのURLをその推しのURLであるかのよう
+     に見せない。呼び出し側は URL が空なら URL 欄や URL
+     共有ボタンを出さず、ID設定を促す案内に切り替える）。
+     第2引数 slugOverride を渡したときはその slug だけを使う
+     （他人の公開プロフィールを表示中など）。省略したときは、
+     自分のプロフィール向けに編集中プロフィール自身のID
+     （ownProfileSlug）から自動で補う。すべての共有経路
+     （コピー・X・LINE・QR・その他）はこの関数を通るので、
+     URLの形はここで一元管理する。 */
   function getShareUrl(nameOverride, slugOverride){
     if(!hasShareUrl()) return "";
     var base = String(SHARE_URL_BASE).trim();
+    if(base && base.charAt(base.length - 1) !== "/") base += "/";
     var slug = "";
     if(typeof slugOverride !== "undefined"){
       slug = String(slugOverride || "").trim();
@@ -3695,49 +3699,14 @@
     }
     slug = slug.replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
     if(slug){
-      var sep = base.indexOf("?") >= 0 ? "&" : "?";
-      return base + sep + "u=" + encodeURIComponent(slug);
+      return base + encodeURIComponent(slug);
     }
     return "";
   }
-  /* ---------- 共有リンクのカード（OGP） ----------
-     静的サイトのままでは、X等のクローラに「その人の布教シート」
-     を og:image として渡せない。そこで共有専用の配信URL
-     （Cloudflare Worker、oshilink.com/<slug>）を用意し、クローラ
-     にはその人のシート画像入りのカードHTMLを、人間の訪問者には
-     本物のプロフィールページへの転送を返す。
-     CARD_SHARE_ENABLED が true のときだけ、布教シート STEP 4 の
-     共有URLがカード配信用URLに切り替わる（プロフィールページ
-     自体のURLは従来通り ?u=<slug> のまま）。 */
-  var CARD_SHARE_BASE = "https://oshilink.com/";
-  var CARD_SHARE_ENABLED = true;
-  function cardSlug(){
-    var slug = (typeof ownProfileSlug === "function") ? ownProfileSlug() : "";
-    return slug.replace(/^@+/, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
-  }
-  function getCardShareUrl(){
-    var slug = cardSlug();
-    if(!slug) return "";
-    return CARD_SHARE_BASE + encodeURIComponent(slug);
-  }
-  /* 布教シート STEP 4 が使う共有URL。カード配信が有効で、ログイン
-     中のサーバー保存プロフィール（公開／限定公開）のときだけ
-     カード配信用URLを返し、それ以外（ゲスト・非公開・未保存）は
-     従来のプロフィールURLを返す。 */
+  /* 布教シート STEP 4 が使う共有URL。共有URLは全経路で
+     正規形式（oshilink.com/<slug>）に統一されたので、
+     getShareUrl に委譲する。 */
   function spShareUrl(){
-    if(CARD_SHARE_ENABLED){
-      try {
-        var user = (typeof Auth !== "undefined" && Auth && typeof Auth.currentUser === "function") ? Auth.currentUser() : null;
-        if(user && user._sb && user.id && typeof currentEditingId === "string" && currentEditingId){
-          var entry = getProfileEntry(currentEditingId);
-          var vis = entry ? normalizeVisibility(entry.data && entry.data.visibility) : "";
-          if(vis === "public" || vis === "limited"){
-            var cu = getCardShareUrl();
-            if(cu) return cu;
-          }
-        }
-      } catch(e){}
-    }
     return getShareUrl(spCurrentName());
   }
   function shareTitle(nameOverride){
@@ -9037,7 +9006,7 @@
     el.style.setProperty("--faint", isBlack ? "#ffffff" : lightenHex(acc, 0.5));
   }
   /* 完成プレビュー末尾と同じシェアボックス（このページ用）。
-     slug があるプロフィールは ?u=<slug> の共有URLになる。 */
+     slug があるプロフィールは oshilink.com/<slug> の共有URLになる。 */
   function searchProfileShareBoxHtml(name, slug){
     var sUrl = getShareUrl(name, slug ? slug : undefined);
     return '<div class="share-box"><h3>このページをシェア</h3>'
@@ -9056,7 +9025,7 @@
   var SEARCH_PV_PHOTO_PH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5.5-5.5 3 3L17 13l2 2.5"/></svg>プロフィール画像';
   /* 保存済みプロフィール（collectProfileData の形）から、
      完成プレビュー（renderPreview）と同構成のHTMLを組み立てる。
-     slug は共有URL（?u=<slug>）の組み立てに使う。 */
+     slug は共有URL（oshilink.com/<slug>）の組み立てに使う。 */
   function buildSearchProfileHtmlFromData(data, slug, opts){
     var f = data.fields || {};
     var ck = data.checks || {};
