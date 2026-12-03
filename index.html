@@ -696,15 +696,16 @@
   .cpick-foot{display:flex; align-items:center; gap:10px; margin-top:12px}
   .cpick-chip{width:38px; height:38px; border-radius:10px; border:2px solid rgba(62,20,42,.16); flex:none}
   .cpick-code{font-size:15.5px; font-weight:900; color:var(--text); letter-spacing:.04em}
-  /* premium lock overlay on the color picker: shown unless the
-     signed-in account is an admin or has premium. Covers the whole
-     panel so drags / taps never reach the pad or the hue slider. */
-  .cpick-lock{position:absolute; inset:0; z-index:3; border-radius:16px; background:rgba(255,255,255,.78); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; text-align:center; padding:18px 16px}
-  .cpick-lock[hidden]{display:none}
-  .cpick-lock-ic{width:44px; height:44px; border-radius:50%; background:var(--pink-soft); color:var(--pink); display:flex; align-items:center; justify-content:center; margin-bottom:4px}
-  .cpick-lock-ic svg{width:22px; height:22px}
-  .cpick-lock-title{margin:0; font-size:14.5px; font-weight:900; color:var(--text); line-height:1.55}
-  .cpick-lock-sub{margin:0; font-size:12px; color:var(--dim); line-height:1.65}
+  /* premium info modal: shared by premium-gated features (the
+     color picker today; song / video limits and paid designs can
+     call the same modal later). The backdrop color is provisional
+     (standard translucent black) and may be retuned later. */
+  .premium-info-bg{background:rgba(0,0,0,.5)}
+  .premium-info-card{position:relative}
+  .premium-info-x{position:absolute; top:10px; right:10px; width:36px; height:36px; border-radius:50%; border:1px solid var(--border); background:var(--surface-3); color:var(--text); font-size:17px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0}
+  .premium-info-list{margin:0 0 14px; padding:0; list-style:none; display:flex; flex-direction:column; gap:9px}
+  .premium-info-list li{display:flex; align-items:flex-start; gap:8px; font-size:14px; font-weight:700; color:var(--text); line-height:1.55}
+  .premium-info-list li::before{content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--pink); margin-top:7px}
   /* member color: category chips (same pill chips as 推し検索) */
   .chip .color-dot{border-color:rgba(62,20,42,.25)}
   .mc-cat-label{display:block; font-size:12.5px; font-weight:900; margin:12px 0 6px}
@@ -1326,11 +1327,6 @@
               <div class="cpick-sv" id="pfSvPad" aria-label="明るさと鮮やかさを選ぶ"><span class="cpick-dot" id="pfSvDot"></span></div>
               <div class="cpick-hue" id="pfHueBar" aria-label="色あいを選ぶ"><span class="cpick-knob" id="pfHueKnob"></span></div>
               <div class="cpick-foot"><span class="cpick-chip" id="pfColorChip"></span><span class="cpick-code" id="pfColorCode">#ef6aa5</span></div>
-              <div class="cpick-lock" data-picker-lock>
-                <span class="cpick-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/></svg></span>
-                <p class="cpick-lock-title">この機能はプレミアムプランで使えます</p>
-                <p class="cpick-lock-sub">プレミアムプランは近日公開予定です</p>
-              </div>
             </div>
           </div>
         </section>
@@ -1691,11 +1687,6 @@
         <div class="cpick-sv" id="spSvPad" aria-label="明るさと鮮やかさを選ぶ"><span class="cpick-dot" id="spSvDot"></span></div>
         <div class="cpick-hue" id="spHueBar" aria-label="色あいを選ぶ"><span class="cpick-knob" id="spHueKnob"></span></div>
         <div class="cpick-foot"><span class="cpick-chip" id="spColorChip"></span><span class="cpick-code" id="spColorCode">#ef6aa5</span></div>
-        <div class="cpick-lock" data-picker-lock>
-          <span class="cpick-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/></svg></span>
-          <p class="cpick-lock-title">この機能はプレミアムプランで使えます</p>
-          <p class="cpick-lock-sub">プレミアムプランは近日公開予定です</p>
-        </div>
       </div>
       <p class="hint">カラーピッカーで自由に選んだ色も、そのままサムネイルに反映されます。</p>
     </div>
@@ -2653,6 +2644,24 @@
     </div>
     <p class="m-note">料金などのくわしい内容は、公開時にご案内します。購入済みの方は、追加料金なしでそのまま使えます。</p>
     <button type="button" class="btn-save premium-close" data-close-modal>閉じる</button>
+  </div>
+</div>
+
+<!-- プレミアム案内の共通モーダル。有料機能（カラーピッカー等）に触れた瞬間に showPremiumInfoModal() で開く。今後、曲・動画の追加や有料デザインからも同じモーダルを呼ぶ。幕の色は仮（後で相談して変更する前提） -->
+<div class="modal-bg premium-info-bg" id="premiumInfoModal" role="dialog" aria-modal="true" aria-label="プレミアムプランの機能です">
+  <div class="modal premium-info-card">
+    <button type="button" class="premium-info-x" data-close-modal aria-label="閉じる">✕</button>
+    <h2>プレミアムプランの機能です</h2>
+    <p class="m-note" style="margin-top:0">プレミアムプランでは、こんなことができます。</p>
+    <ul class="premium-info-list">
+      <li>好きな色を自由に作れる</li>
+      <li>有料カラーが使える</li>
+      <li>有料デザインが使える</li>
+      <li>イベント用の布教シートデザインが使える</li>
+      <li>好きな曲・おすすめ動画が無制限に追加できる</li>
+    </ul>
+    <p class="m-note">プレミアムプランは近日公開予定です。</p>
+    <button type="button" class="btn-save" data-close-modal>閉じる</button>
   </div>
 </div>
 
@@ -4708,7 +4717,8 @@
     chip: $("pfColorChip"), code: $("pfColorCode"),
     get: function(){ return state.designColor; },
     set: function(hex){ pickPfColor(hex); },
-    locked: function(){ return !pickerUnlocked(); }
+    locked: function(){ return !pickerUnlocked(); },
+    onLocked: function(){ showPremiumInfoModal(); }
   });
   document.addEventListener("change", function(e){
     var t = e.target;
@@ -5025,9 +5035,12 @@
     }
     function bindDrag(el, fn){
       el.addEventListener("pointerdown", function(e){
-        /* プレミアムロック中はドラッグを受け付けない（オーバー
-           レイが表面も覆うが、判定はここでも行う）。 */
-        if(typeof cfg.locked === "function" && cfg.locked()) return;
+        /* プレミアムロック中はドラッグを受け付けず、触れた瞬間に
+           プレミアム案内モーダルを開く（色は変わらない）。 */
+        if(typeof cfg.locked === "function" && cfg.locked()){
+          if(typeof cfg.onLocked === "function") cfg.onLocked();
+          return;
+        }
         e.preventDefault();
         try{ el.setPointerCapture(e.pointerId); }catch(err){}
         fn(e);
@@ -6685,20 +6698,24 @@
      判定（sbIsPremium）は現時点では常に false で、販売開始時
      に有効化の仕組みをここへ接続する。ロックは編集画面の
      ピッカー操作だけに効かせ、保存済みプロフィールの表示
-     （公開ページ・プレビュー・サムネイル）には影響させない。 */
+     （公開ページ・プレビュー・サムネイル）には影響させない。
+     ロック中の見た目は通常のパネルのままで、触れた瞬間に
+     プレミアム案内モーダル（showPremiumInfoModal）を開く。 */
   var sbIsPremium = false;
   function pickerUnlocked(){
     return !!(sbIsAdmin || sbIsPremium);
   }
+  /* プレミアム案内の共通モーダルを開く。有料機能に触れた
+     ときの案内は今後すべてここを通す（曲・動画の追加、
+     有料デザイン等からも同じ関数を呼ぶ）。 */
+  function showPremiumInfoModal(){
+    var m = $("premiumInfoModal");
+    if(m) m.classList.add("open");
+  }
   function syncPickerLocks(){
-    var unlocked = pickerUnlocked();
-    ["pfPicker", "spPicker"].forEach(function(id){
-      var box = $(id);
-      if(!box) return;
-      var lock = box.querySelector("[data-picker-lock]");
-      if(lock) lock.hidden = unlocked;
-      box.classList.toggle("is-locked", !unlocked);
-    });
+    /* 静的オーバーレイは廃止済み。ロックはドラッグ開始時の
+       判定（setupColorPicker の locked / onLocked）だけで
+       効くため、ここでは何もしない（呼び出し側の互換用）。 */
   }
   /* ---------- お知らせ（notices テーブル） ----------
      お知らせページと運営者ページの管理一覧は、どちらも
@@ -10460,6 +10477,7 @@
     pad: $("spSvPad"), dot: $("spSvDot"), hue: $("spHueBar"), knob: $("spHueKnob"),
     chip: $("spColorChip"), code: $("spColorCode"),
     locked: function(){ return !pickerUnlocked(); },
+    onLocked: function(){ showPremiumInfoModal(); },
     get: function(){ return spState.color; },
     set: function(hex){
       spState.color = hex;
