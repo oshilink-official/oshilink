@@ -1864,7 +1864,6 @@
         <div class="account-meta" id="mpAccountMeta"></div>
       </div>
     </div>
-    <p class="account-url"><b>プロフィールのURL</b><span id="mpAccountUrl">oshilink.com/ ―――（プロフィール作成時に設定します）</span></p>
     <div class="mypage-item-actions">
       <button type="button" class="mypage-btn mypage-btn-primary" id="btnLoginMypage" hidden>ログイン / 新規登録</button>
       <button type="button" class="mypage-btn" id="btnEditProfile" hidden>プロフィールを編集</button>
@@ -7304,7 +7303,6 @@
           });
           if(changed) writeProfiles(local);
           if(typeof renderMyPage === "function") renderMyPage();
-          if(typeof syncAccountUrl === "function") syncAccountUrl();
         })
         .catch(function(){});
     } catch(e){ /* 取得できなくても端末内の一覧だけで続行 */ }
@@ -7452,24 +7450,6 @@
     if($("authMethodXName")) $("authMethodXName").textContent = isLogin ? "Xでログイン" : "Xで登録";
     authShowError("");
   }
-  /* マイページのアカウントカードに出すプロフィールURL表示。
-     URLはアカウントではなくプロフィールごとに決まるので、
-     最初のプロフィールのIDを表示し、まだ無ければ案内文に
-     する。 */
-  function syncAccountUrl(){
-    var el = $("mpAccountUrl");
-    if(!el) return;
-    var slug = "";
-    try {
-      var arr = readProfiles();
-      for(var i = 0; i < arr.length; i++){
-        var s = entryPublicSlug(arr[i]);
-        if(s){ slug = s; break; }
-      }
-    } catch(e){}
-    if(slug) el.textContent = "oshilink.com/" + slug + "（他の推しはプロフィールごとに別のIDになります）";
-    else el.textContent = "oshilink.com/ ―――（プロフィール作成時に、推しごとにIDを設定します）";
-  }
   function syncAuthUI(){
     var user = Auth.currentUser();
     var loggedIn = !!user;
@@ -7482,9 +7462,7 @@
     var info = $("menuAccountInfo");
     if(info){
       info.hidden = !loggedIn;
-      if(loggedIn) info.innerHTML = user.userId
-        ? "<b>" + esc(user.displayName) + "</b>@" + esc(user.userId) + " でログイン中"
-        : "<b>" + esc(user.displayName) + "</b> でログイン中";
+      if(loggedIn) info.innerHTML = "<b>" + esc(user.displayName) + "</b> でログイン中";
     }
     if(loggedIn){
       var avaEl = $("mpAccountAva");
@@ -7494,13 +7472,11 @@
         else avaEl.textContent = (user.displayName || "?").slice(0, 1);
       }
       if($("mpAccountName")) $("mpAccountName").textContent = user.displayName;
-      if($("mpAccountMeta")) $("mpAccountMeta").textContent = user.userId ? ("@" + user.userId + " ／ " + user.email) : user.email;
-      syncAccountUrl();
+      if($("mpAccountMeta")) $("mpAccountMeta").textContent = user.email;
     } else {
       if($("mpAccountAva")) $("mpAccountAva").textContent = "?";
       if($("mpAccountName")) $("mpAccountName").textContent = "ゲスト（未ログイン）";
       if($("mpAccountMeta")) $("mpAccountMeta").textContent = "ログインすると、プロフィールの管理ができます。";
-      syncAccountUrl();
       if($("accountEditPanel")) $("accountEditPanel").hidden = true;
     }
     if($("btnLogoutMypage")) $("btnLogoutMypage").hidden = !loggedIn;
