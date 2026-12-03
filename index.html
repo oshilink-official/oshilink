@@ -5074,10 +5074,11 @@
      their own hue and saturation and only step the value down a
      little, so the surroundings stay near-white and bright: the
      check pattern becomes white with a whisper of the color
-     instead of a khaki grid. Only the yellow family (hue
-     30..88) with low chroma (HSV saturation < 0.40) takes this
-     path; saturated light colors keep the HSV rebuild above,
-     and achromatic colors never reach here. */
+     instead of a khaki grid. The yellow family (hue 30..88)
+     with low chroma (HSV saturation < 0.40) takes this path in
+     full; mid-chroma yellows blend in gradually (see
+     lightPaleMix below), saturated light colors keep the HSV
+     rebuild above, and achromatic colors never reach here. */
   function isPaleTone(hex){
     var p = hexHsv(hex);
     return !p.achro && p.s >= 0.05 && p.s < 0.40 && p.h >= 30 && p.h <= 88;
@@ -5086,18 +5087,45 @@
     var p = hexHsv(hex);
     return hsvHex(p.h, Math.min(1, p.s + satLift), value);
   }
+  /* RGB mix of two hex colors: t = 0 -> a, t = 1 -> b. */
+  function mixHex(a, b, t){
+    var x = hexRgb(a), y = hexRgb(b);
+    function ch(p, q){ var s = Math.round(Math.max(0, Math.min(255, p + (q - p) * t))).toString(16); return s.length < 2 ? "0" + s : s; }
+    return "#" + ch(x.r, y.r) + ch(x.g, y.g) + ch(x.b, y.b);
+  }
+  /* Where a light accent sits between the near-white pale path
+     and the HSV rebuild: 0 = pure pale, 1 = pure rebuild. Only
+     the yellow family blends. The pale path covers HSV
+     saturation up to 0.40 in full (isPaleTone) and then hands
+     over gradually until 0.75, so a mid-saturation pale yellow
+     such as #fff487 (s ~ 0.47) no longer snaps from near-white
+     surroundings to a saturated khaki grid at a hard cutoff —
+     its tones sit mostly on the pale side and deepen smoothly
+     as the chosen color gets more saturated. */
+  function lightPaleMix(hex){
+    if(isPaleTone(hex)) return 0;
+    var p = hexHsv(hex);
+    if(p.achro || p.s < 0.40 || p.s >= 0.75 || p.h < 30 || p.h > 88) return 1;
+    return (p.s - 0.40) / 0.35;
+  }
   /* Edge tone (frames, check pattern, icons) for light accents. */
   function lightEdgeHex(hex){
-    if(isPaleTone(hex)) return paleToneHex(hex, 0.94, 0);
-    return lightToneHex(hex, 0.82, 0.50, 0.5);
+    var t = lightPaleMix(hex);
+    if(t === 0) return paleToneHex(hex, 0.94, 0);
+    var reb = lightToneHex(hex, 0.82, 0.50, 0.5);
+    if(t === 1) return reb;
+    return mixHex(paleToneHex(hex, 0.94, 0), reb, t);
   }
   /* Label text tone for light accents: deeper than the edge so
      the item labels stay readable on white. Pale yellows get
      only a small saturation lift, so the labels stay a soft
      muted gold instead of turning olive. */
   function lightTextHex(hex){
-    if(isPaleTone(hex)) return paleToneHex(hex, 0.60, 0.17);
-    return lightToneHex(hex, 0.55, 0.62, 0.42);
+    var t = lightPaleMix(hex);
+    if(t === 0) return paleToneHex(hex, 0.60, 0.17);
+    var reb = lightToneHex(hex, 0.55, 0.62, 0.42);
+    if(t === 1) return reb;
+    return mixHex(paleToneHex(hex, 0.60, 0.17), reb, t);
   }
   /* Deep background tone in the same color family as the accent:
      the hue is kept, the saturation is muted a little and the
