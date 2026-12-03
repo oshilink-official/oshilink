@@ -706,6 +706,10 @@
   .premium-info-list{margin:0 0 14px; padding:0; list-style:none; display:flex; flex-direction:column; gap:9px}
   .premium-info-list li{display:flex; align-items:flex-start; gap:8px; font-size:14px; font-weight:700; color:var(--text); line-height:1.55}
   .premium-info-list li::before{content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--pink); margin-top:7px}
+  /* center the premium info card in the viewport (this modal only;
+     the shared .modal uses margin:4vh auto = top-anchored) */
+  #premiumInfoModal.open{display:flex}
+  .modal.premium-info-card{margin:auto}
   /* member color: category chips (same pill chips as 推し検索) */
   .chip .color-dot{border-color:rgba(62,20,42,.25)}
   .mc-cat-label{display:block; font-size:12.5px; font-weight:900; margin:12px 0 6px}
@@ -2654,10 +2658,8 @@
     <h2>プレミアムプランの機能です</h2>
     <p class="m-note" style="margin-top:0">プレミアムプランでは、こんなことができます。</p>
     <ul class="premium-info-list">
-      <li>好きな色を自由に作れる</li>
-      <li>有料カラーが使える</li>
-      <li>有料デザインが使える</li>
-      <li>イベント用の布教シートデザインが使える</li>
+      <li>好きな色が使える</li>
+      <li>限定デザインが使える</li>
       <li>好きな曲・おすすめ動画が無制限に追加できる</li>
     </ul>
     <p class="m-note">プレミアムプランは近日公開予定です。</p>
