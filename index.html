@@ -4386,6 +4386,10 @@
       clearTimeout(profileSaveTimer);
       profileSaveTimer = null;
       resetEditorToBlank();
+      /* 小タブ（入力する／プレビュー）も常に入力画面から始める。
+         前回の作成途中でプレビューを開いたままトップへ戻っても、
+         その表示状態は引き継がない。 */
+      if(typeof setPane === "function") setPane("form");
       if(typeof prefillNewProfileSlug === "function") prefillNewProfileSlug();
       if(draft && draft.mode === "new" && typeof clearDraft === "function") clearDraft();
     }
