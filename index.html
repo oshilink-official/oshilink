@@ -594,6 +594,14 @@
   .pane-tabs{display:none; gap:8px; margin:14px 0 4px}
   .pane-tabs button{flex:1; border-radius:999px; border:1.5px solid var(--border); background:var(--surface-3); color:var(--dim); font-weight:900; font-size:14px; min-height:44px}
   .pane-tabs button.on{background:var(--grad); color:#330a20; border-color:transparent}
+  /* ===== editor big tabs（推しプロフィールを作成／布教シートを作成） ===== */
+  .big-tabs{display:flex; gap:8px; margin:16px 0 6px; padding:5px; background:var(--surface); border:1.5px solid var(--border); border-radius:16px; box-shadow:var(--shadow)}
+  .big-tabs button{flex:1; border:none; border-radius:11px; background:transparent; color:var(--dim); font-weight:900; font-size:15px; min-height:50px; padding:6px 4px; cursor:pointer; font-family:inherit; line-height:1.3}
+  .big-tabs button.on{background:var(--grad); color:#330a20; box-shadow:0 4px 12px rgba(62,20,42,.18)}
+  .pane-tabs--always{display:flex}
+  .sp-pane{display:none}
+  .sp-pane.active{display:block}
+  .sp-big-preview{background:#f3ecef; border:1px solid var(--border-soft); border-radius:14px; padding:12px; margin-bottom:14px}
   .ed-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,400px); gap:22px; align-items:start; margin-top:14px}
   .pane{min-width:0}
   .pane-preview{position:sticky; top:84px}
@@ -1242,6 +1250,12 @@
     <h1>推しプロフィールを作成</h1>
   </div>
 
+  <div class="big-tabs" role="tablist" aria-label="プロフィールと布教シートの切り替え">
+    <button type="button" id="tabBigProfile" class="on">推しプロフィールを作成</button>
+    <button type="button" id="tabBigSheet">布教シートを作成</button>
+  </div>
+
+  <div id="bigPaneProfile">
   <div class="pane-tabs" role="tablist" aria-label="入力とプレビューの切り替え">
     <button type="button" id="tabForm" class="on">入力する</button>
     <button type="button" id="tabPreview">プレビュー</button>
@@ -1539,6 +1553,23 @@
       <div class="pv" id="pvRoot"></div>
     </div>
   </div>
+  </div><!-- /bigPaneProfile -->
+
+  <div id="bigPaneSheet" hidden>
+    <p class="sharepage-lead">推しプロフィールのURLをSNSに貼ると、この布教シートがサムネイル（リンクカード）になって表示されます。編集中の推しプロフィールの内容が反映されています。シートのデザインと色は、プロフィールとは別に選べます。</p>
+    <div class="pane-tabs pane-tabs--always" role="tablist" aria-label="シートの入力とプレビューの切り替え">
+      <button type="button" id="tabSpForm" class="on">入力する</button>
+      <button type="button" id="tabSpPreview">プレビュー</button>
+    </div>
+    <div class="sp-pane active" id="spPaneForm">
+      <div id="spMountForm"></div>
+    </div>
+    <div class="sp-pane" id="spPanePreview">
+      <p class="pane-label">サムネイルのプレビュー</p>
+      <div class="sp-big-preview"><div id="spPreviewBig"></div></div>
+      <div id="spMountPreview"></div>
+    </div>
+  </div>
 </div>
 
 <div class="editor-wrap" id="sharePageView" hidden>
@@ -1549,6 +1580,7 @@
 
   <p class="sharepage-lead">推しプロフィールのURLをSNSに貼ると、リンク先の内容がサムネイル（リンクカード）になって表示されます。下のステップでサムネイルのデザインと色を選び、内容を確認したら、そのままSNSで共有できます。</p>
 
+  <div id="spHomeX"><div id="spXWrap">
   <section class="fcard" aria-label="Xに載せた場合の表示例">
     <h2>Xに載せた場合の表示例</h2>
     <p class="sub">推しプロフィールのリンクをXにポストすると、サムネイルはこんなふうに表示されます。</p>
@@ -1564,6 +1596,7 @@
       <div id="spXExampleThumb"></div>
     </div>
   </section>
+  </div></div>
 
   <section class="fcard" aria-label="推しを選ぶ">
     <h2><span class="step">STEP 1</span>推しを選ぶ</h2>
@@ -1572,8 +1605,9 @@
     <p class="hint" id="spOshiNote" style="margin-top:10px"></p>
   </section>
 
+  <div id="spHomeMain"><div id="spMainWrap">
   <section class="fcard" aria-label="サムネイルのデザインを選ぶ">
-    <h2><span class="step">STEP 2</span>サムネイルのデザインを選ぶ</h2>
+    <h2><span class="step" id="spStepDesign">STEP 2</span>サムネイルのデザインを選ぶ</h2>
     <p class="sub">リンクを貼ったときに表示されるサムネイルのデザインです。タップで切り替わります。推しプロフィールのデザインとは別に選べます。</p>
     <div class="sp-design-grid">
       <div class="sp-design-card" id="spDesignSimpleBtn" role="button" tabindex="0" aria-pressed="true">
@@ -1592,7 +1626,7 @@
   </section>
 
   <section class="fcard" aria-label="サムネイルの色を選ぶ">
-    <h2><span class="step">STEP 3</span>サムネイルの色を選ぶ</h2>
+    <h2><span class="step" id="spStepColor">STEP 3</span>サムネイルの色を選ぶ</h2>
     <p class="sub">選んだ色は、名前の帯・枠・チェック柄などに反映されます。シンプルでは背景が選んだ色の淡い色に、ダークカラーでは背景も同じ色系統の深い色になります。推しプロフィールの色とは別に選べます。</p>
     <div class="field">
       <span class="flabel">無料カラー</span>
@@ -1609,8 +1643,8 @@
   </section>
 
   <section class="fcard" aria-label="内容の確認・入力">
-    <h2><span class="step">STEP 4</span>内容の確認・入力</h2>
-    <p class="sub">STEP 1で選んだ推しプロフィールの内容が自動で反映されます。変えたい項目は、ここでそのまま直せます。</p>
+    <h2><span class="step" id="spStepContent">STEP 4</span>内容の確認・入力</h2>
+    <p class="sub">推しプロフィールの内容が自動で反映されます。変えたい項目は、ここでそのまま直せます。</p>
     <div id="shareSampleNote"></div>
     <span class="flabel" style="display:block; font-size:12.5px; font-weight:900; margin-bottom:6px">サムネイルのプレビュー</span>
     <div class="sp-preview-stage"><div id="spPreview"></div></div>
@@ -1682,7 +1716,7 @@
   </section>
 
   <section class="fcard sp-actions" aria-label="共有する">
-    <h2><span class="step">STEP 5</span>共有する</h2>
+    <h2><span class="step" id="spStepShare">STEP 5</span>共有する</h2>
     <p class="sub">あなたの推しプロフィールを、そのままSNSで共有できます。</p>
     <div id="spUrlBox"></div>
     <div class="save-action save-action--share">
@@ -1719,6 +1753,7 @@
     <p class="vis-note">初期設定は「非公開」です。作りかけのまま公開されることはないので、完成したら「公開」や「限定公開」に切り替えてください。</p>
     <p class="save-feedback" id="sheetVisFeedback" role="status" aria-live="polite" hidden></p>
   </section>
+  </div></div>
 </div>
 
 <div class="sub-wrap" id="authView" hidden>
@@ -4363,6 +4398,9 @@
     $("homeView").hidden = true;
     if($("sharePageView")) $("sharePageView").hidden = true;
     $("editorView").hidden = false;
+    /* 編集画面は常にプロフィール側の大タブから開く（シート編集
+       の導線は、このあとでシートタブへ切り替える）。 */
+    setBigTab("profile");
     window.scrollTo(0, 0);
     if(window.requestAnimationFrame) requestAnimationFrame(applyPreviewTheme);
     gaView("profile_create");
@@ -5163,19 +5201,26 @@
     if(!fits()) txt.style.webkitLineClamp = "2";
     if(!fits()) txt.style.webkitLineClamp = "1";
   }
+  /* シートのセクション群（#spMainWrap / #spXWrap）は、単体シート
+     画面（sharePageView）と編集画面のシートタブ（editorView）の
+     間を移動する。フィット計算は移動先に依存しないセレクタで拾い、
+     どちらかの画面が見えているときに効かせる。 */
+  function shareUiVisible(){
+    return !$("sharePageView").hidden || !$("editorView").hidden;
+  }
   function fitOgNames(){
-    if($("sharePageView").hidden) return;
-    document.querySelectorAll("#sharePageView .og-thumb").forEach(fitThumbName);
+    if(!shareUiVisible()) return;
+    document.querySelectorAll("#spMainWrap .og-thumb, #spXWrap .og-thumb, #spPreviewBig .og-thumb").forEach(fitThumbName);
   }
   function fitOgPoints(){
-    if($("sharePageView").hidden) return;
-    document.querySelectorAll("#sharePageView .og-thumb").forEach(fitThumbPoints);
+    if(!shareUiVisible()) return;
+    document.querySelectorAll("#spMainWrap .og-thumb, #spXWrap .og-thumb, #spPreviewBig .og-thumb").forEach(fitThumbPoints);
   }
   function fitOgThumb(){ fitOgNames(); fitOgPoints(); }
   var fitOgTimer = null;
   var fitMpTimer = null;
   window.addEventListener("resize", function(){
-    if(!$("sharePageView").hidden){
+    if(shareUiVisible()){
       clearTimeout(fitOgTimer);
       fitOgTimer = setTimeout(fitOgThumb, 120);
     }
@@ -5534,6 +5579,10 @@
        preview prompts for the name when it is unfilled (like the
        profile editor's preview); STEP 1 above keeps 「名前」. */
     $("spPreview").innerHTML = ogThumbHtml(Object.assign({}, d, { namePlaceholder:"名前を入力してください" }));
+    /* 編集画面のシートタブ「プレビュー」側の大きいプレビューも
+       同じ内容で描く（単体シート画面では隠れているだけ）。 */
+    var spBig = $("spPreviewBig");
+    if(spBig) spBig.innerHTML = ogThumbHtml(Object.assign({}, d, { namePlaceholder:"名前を入力してください" }));
     var bp = String($("sp-birth").value || "").split("-");
     $("spZodiacOut").textContent = (bp.length === 3 && +bp[1] && +bp[2]) ? zodiacOf(+bp[1], +bp[2]) : "―";
     /* STEP 4: share actions (URL-dependent buttons stay hidden until
@@ -5706,28 +5755,33 @@
       return;
     }
     if(profileId && typeof profileId === "object") profileId = null;
+    var blankOpen = !(typeof profileId === "string" && profileId && profileId !== "__legacy");
+    if(!blankOpen){
+      /* プロフィールにひも付いたシートの編集（マイページの
+         布教シート管理から）は、統一された編集画面の
+         「布教シートを作成」タブで開く。STEP 1の推し選択は
+         介さず、そのプロフィールが最初から反映される。 */
+      openEditor("edit", profileId);
+      setBigTab("sheet");
+      gaView("share");
+      return;
+    }
     /* No profile id = a fresh creation: opened from the top
        page's 「布教シートを作ろう」 (or マイページ's
        布教シートを作る). It starts with 推し unselected and
        everything blank; STEP 1's 推しを選ぶ is where a saved
-       profile gets pulled in. With an id it is the edit flow
-       from マイページ's sheet list for that person, and that
-       person starts out selected. */
-    var blankOpen = !(typeof profileId === "string" && profileId && profileId !== "__legacy");
-    var applied = false;
-    if(!blankOpen) applied = applyProfileToSharePage(profileId);
+       profile gets pulled in. */
+    mountShareSections("standalone");
     closeMenuPanel();
     hideSubViews();
     $("homeView").hidden = true;
     $("editorView").hidden = true;
     $("sharePageView").hidden = false;
-    if(blankOpen || !applied){
-      /* Fresh creation always starts completely blank and
-         unselected, even if a sheet was made or edited earlier
-         in this session: nothing is pre-filled from a profile
-         and no earlier design / color choice carries over. */
-      resetShareToBlank();
-    }
+    /* Fresh creation always starts completely blank and
+       unselected, even if a sheet was made or edited earlier
+       in this session: nothing is pre-filled from a profile
+       and no earlier design / color choice carries over. */
+    resetShareToBlank();
     renderOshiPicker();
     renderSharePage();
     window.scrollTo(0, 0);
@@ -5741,6 +5795,95 @@
   }
   document.querySelectorAll("[data-open-sharepage]").forEach(function(b){ b.addEventListener("click", openSharePage); });
   $("btnBackSharePage").addEventListener("click", closeSharePage);
+
+  /* ---------- 編集画面の大タブ（プロフィール／布教シート） ----------
+     布教シートのセクション群（#spMainWrap / #spXWrap）は単一の
+     DOM実体で、単体シート画面（sharePageView）と編集画面の
+     シートタブ（editorView）の間を移動して使い回す（ID・
+     イベントリスナーは移動しても保たれる）。シートタブでは
+     STEP 1「推しを選ぶ」を介さず、編集中のプロフィールが
+     最初から反映される。STEP番号は配置に合わせて付け替える
+     （単体画面では推しを選ぶが STEP 1 のため +1）。 */
+  var sheetMountMode = "standalone";
+  function setSpStepLabels(offset){
+    [["spStepDesign", 1], ["spStepColor", 2], ["spStepContent", 3], ["spStepShare", 4]].forEach(function(pair){
+      var el = $(pair[0]);
+      if(el) el.textContent = "STEP " + (pair[1] + offset);
+    });
+  }
+  function mountShareSections(mode){
+    if(mode === sheetMountMode) return;
+    if(mode === "editor"){
+      $("spMountForm").appendChild($("spMainWrap"));
+      $("spMountPreview").appendChild($("spXWrap"));
+      setSpStepLabels(0);
+    } else {
+      $("spHomeMain").appendChild($("spMainWrap"));
+      $("spHomeX").appendChild($("spXWrap"));
+      setSpStepLabels(1);
+    }
+    sheetMountMode = mode;
+  }
+  function setSpPane(which){
+    $("spPaneForm").classList.toggle("active", which === "form");
+    $("spPanePreview").classList.toggle("active", which === "preview");
+    $("tabSpForm").classList.toggle("on", which === "form");
+    $("tabSpPreview").classList.toggle("on", which === "preview");
+    if(which === "preview") renderSharePage();
+  }
+  /* シートタブを開いたとき、シートを「編集中のプロフィール」に
+     ひも付け直す。保存済みプロフィールならその人の保存シート
+     （なければプロフィール準拠の初期状態）を読み込み、未保存の
+     新規プロフィールなら編集中フォームを映す初期状態にする。
+     すでに同じ相手にひも付いている場合は、作業中のシート内容
+     （手入力への切り替えを含む）をそのまま保つ。 */
+  function bindSheetToCurrentProfile(){
+    if(currentEditingId){
+      if(spState.oshiId === currentEditingId){ renderSharePage(); return; }
+      if(typeof applyProfileToSharePage === "function" && applyProfileToSharePage(currentEditingId)){ renderSharePage(); return; }
+    }
+    if(spState.oshiId === "__current"){ renderSharePage(); return; }
+    /* 未保存の新規プロフィール用：シート未保存の推しのサムネが
+       プロフィール側のデザイン・色で自動生成される仕様と揃え、
+       デザイン・色の初期値はプロフィール側の現在値から取る。 */
+    spState.oshiId = "__current";
+    spState.manual = false;
+    spState.img = "";
+    spState.imgSet = false;
+    spState.rightsChecked = false;
+    spState.visibility = "private";
+    spState.design = validThumbDesign(state.design) || "simple";
+    var pc = validThumbColor(state.designColor);
+    if(pc){ spState.color = pc; spState.colorPicked = true; }
+    else { spState.color = thumbAccentColor(profileSnapshot()); spState.colorPicked = false; }
+    ["sp-name", "sp-furigana", "sp-birth", "sp-height", "sp-blood", "sp-origin", "sp-points"].forEach(function(id){
+      var el = $(id); if(el) el.value = "";
+    });
+    var photoInput = $("sp-photo"); if(photoInput) photoInput.value = "";
+    syncSheetVisibilityUI();
+    syncShareRightsUI();
+    updateSpImgThumb();
+    var fb = $("shareSaveFeedback"); if(fb) fb.hidden = true;
+    var vf = $("sheetVisFeedback"); if(vf) vf.hidden = true;
+    renderSharePage();
+  }
+  function setBigTab(which){
+    var sheet = which === "sheet";
+    $("bigPaneProfile").hidden = sheet;
+    $("bigPaneSheet").hidden = !sheet;
+    $("tabBigProfile").classList.toggle("on", !sheet);
+    $("tabBigSheet").classList.toggle("on", sheet);
+    if(sheet){
+      mountShareSections("editor");
+      setSpPane("form");
+      bindSheetToCurrentProfile();
+    }
+    window.scrollTo(0, 0);
+  }
+  $("tabBigProfile").addEventListener("click", function(){ setBigTab("profile"); });
+  $("tabBigSheet").addEventListener("click", function(){ setBigTab("sheet"); });
+  $("tabSpForm").addEventListener("click", function(){ setSpPane("form"); });
+  $("tabSpPreview").addEventListener("click", function(){ setSpPane("preview"); window.scrollTo(0, 0); });
 
   /* ---------- header nav: マイページ / 推し検索 / menu ----------
      マイページ and 推し検索 are page frames (受け皿) for features
@@ -10514,6 +10657,10 @@
        上書きしてしまわないようにする。 */
     if(spState.oshiId && spState.oshiId !== "__manual"){
       if(saveProfileNow() === false) return;
+      /* 編集画面のシートタブで未保存プロフィールにひも付いて
+         いた場合は、プロフィール保存で確定したIDへ付け替えて
+         からシートを保存する（その人のシートとして保管される）。 */
+      if(spState.oshiId === "__current" && currentEditingId) spState.oshiId = currentEditingId;
     }
     clearDraft();
     editorMode = "edit";
@@ -10592,6 +10739,10 @@
   $("editorForm").addEventListener("input", function(){ $("profileSaveFeedback").hidden = true; });
   $("sharePageView").addEventListener("input", function(){ $("shareSaveFeedback").hidden = true; });
   $("sharePageView").addEventListener("change", function(){ $("shareSaveFeedback").hidden = true; });
+  /* シートのセクション群が編集画面側に移動している間はイベントが
+     sharePageView に届かないため、wrap 側にも同じ消去を付ける。 */
+  $("spMainWrap").addEventListener("input", function(){ $("shareSaveFeedback").hidden = true; });
+  $("spMainWrap").addEventListener("change", function(){ $("shareSaveFeedback").hidden = true; });
 
   /* ---------- init ---------- */
   /* X display example above STEP 1: the fixed sample thumbnail
