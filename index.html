@@ -1504,7 +1504,8 @@
             <p class="hint" id="profileSlugHint">ローマ字（半角英数字）と「_」「-」だけ使えます。3〜20文字で、最初の文字は半角英数字にしてください。他の人のプロフィールや、自分の他のプロフィールと同じIDは使えません。</p>
             <p class="userid-error" id="profileSlugError" role="alert" hidden></p>
             <p class="userid-preview" id="profileSlugPreview">この推しのURL：oshilink.com<b>/ ―――</b></p>
-            <p class="hint">あとから変更もできますが、変更するとURLが変わり、前のURLは使えなくなります。</p>
+            <p class="hint" id="profileSlugChangeNote">IDは一度決めると、あとから変更できません。共有したあとに前のIDを他の人が使うと、その人のプロフィールが開いてしまうためです。よく考えて決めてください。</p>
+            <p class="hint" id="profileSlugLockNote" hidden>IDは変更できません（決めたIDはそのまま固定されます）。</p>
           </div>
         </section>
 
@@ -4279,6 +4280,10 @@
      null = a brand-new profile: pressing 保存する adds a new entry.
      Set = that person's entry is updated in place. */
   var currentEditingId = null;
+  /* プロフィールIDは一度決めたら変更不可。編集中のプロフィールに
+     既に確定しているIDがあれば、その値をここに保持し、ID欄の
+     ロック・保存時の slug 固定の両方に使う。新規作成中は ""。 */
+  var slugLockValue = "";
   function resetEditorToBlank(){
     var wasRestoring = profileRestoring;
     profileRestoring = true;
@@ -4347,20 +4352,23 @@
       if(draft && draft.mode === "edit" && draft.data && (!targetId || !draft.editingId || draft.editingId === targetId)){
         applyProfileData(draft.data);
         currentEditingId = targetId || draft.editingId || null;
+        var draftEntry = (currentEditingId && typeof getProfileEntry === "function") ? getProfileEntry(currentEditingId) : null;
+        slugLockValue = lockedSlugForEntry(draftEntry, draft.data);
       } else if(targetId && typeof getProfileEntry === "function" && getProfileEntry(targetId)){
         applyProfileData(getProfileEntry(targetId).data);
         currentEditingId = targetId;
+        slugLockValue = lockedSlugForEntry(getProfileEntry(targetId), null);
       } else {
         var saved = null;
         if(typeof readProfiles === "function"){
           var all = readProfiles();
           if(all.length) saved = all[all.length - 1];
         }
-        if(saved && saved.data){ applyProfileData(saved.data); currentEditingId = saved.id; }
+        if(saved && saved.data){ applyProfileData(saved.data); currentEditingId = saved.id; slugLockValue = lockedSlugForEntry(saved, null); }
         else {
           var legacy = (typeof PROFILE_STORAGE_KEY !== "undefined") ? readStoredJson(PROFILE_STORAGE_KEY) : null;
-          if(legacy){ applyProfileData(legacy); currentEditingId = null; }
-          else { resetEditorToBlank(); currentEditingId = null; }
+          if(legacy){ applyProfileData(legacy); currentEditingId = null; slugLockValue = lockedSlugForEntry(null, legacy); }
+          else { resetEditorToBlank(); currentEditingId = null; slugLockValue = ""; }
         }
       }
     } else {
@@ -4373,6 +4381,7 @@
          draft is left untouched by this branch). */
       editorMode = "new";
       currentEditingId = null;
+      slugLockValue = "";
       clearTimeout(profileSaveTimer);
       profileSaveTimer = null;
       resetEditorToBlank();
@@ -4386,6 +4395,9 @@
     profileRestoring = true;
     try { renderAll(); } catch(e){}
     profileRestoring = wasRestoring2;
+    /* ID欄のロック状態を、読み込んだプロフィールに合わせて反映する
+       （下書き側に違うIDが残っていても、確定IDに戻す）。 */
+    try { syncSlugLockUI(); } catch(e){}
     closeMenuPanel();
     hideSubViews();
     $("homeView").hidden = true;
@@ -6692,6 +6704,57 @@
     if(typeof currentEditingId === "string" && currentEditingId.indexOf("sb-") === 0) return currentEditingId.slice(3);
     return "";
   }
+  /* 保存済みプロフィールに確定しているID（ロック値）を返す。
+     優先順位: そのプロフィール自身に保存された profileSlug →
+     サーバー由来エントリのID（"sb-<slug>" の slug 部分）。
+     登録IDへの移行フォールバックや、端末内のランダムな
+     エントリIDは「確定したID」とはみなさない（まだ保存時に
+     初めて決まる値なので、ロックしない）。entry が引けない
+     場合（旧・単一プロフィールの読み込み等）は dataFallback の
+     profileSlug を保存値として扱う。 */
+  function lockedSlugForEntry(entry, dataFallback){
+    if(entry){
+      var d = entry.data || {};
+      if(typeof d.profileSlug === "string"){
+        var own = normalizeProfileSlug(d.profileSlug);
+        if(own && validProfileSlug(own)) return own;
+      }
+      if(String(entry.id || "").indexOf("sb-") === 0){
+        var sbs = String(entry.id).slice(3);
+        if(validProfileSlug(sbs)) return sbs;
+      }
+      return "";
+    }
+    if(dataFallback && typeof dataFallback.profileSlug === "string"){
+      var fb = normalizeProfileSlug(dataFallback.profileSlug);
+      if(fb && validProfileSlug(fb)) return fb;
+    }
+    return "";
+  }
+  /* ID欄のロック状態を slugLockValue に合わせて画面へ反映する。
+     ロック中は欄の値を確定IDに戻し、入力できないようにする。 */
+  function syncSlugLockUI(){
+    var locked = !!slugLockValue;
+    var input = $("f-profile-slug");
+    if(input){
+      if(locked){
+        if(normalizeProfileSlug(input.value) !== slugLockValue) input.value = slugLockValue;
+        state.profileSlug = slugLockValue;
+        input.disabled = true;
+        input.readOnly = true;
+        input.setAttribute("aria-readonly", "true");
+      } else {
+        input.disabled = false;
+        input.readOnly = false;
+        input.removeAttribute("aria-readonly");
+      }
+    }
+    var changeNote = $("profileSlugChangeNote");
+    if(changeNote) changeNote.hidden = locked;
+    var lockNote = $("profileSlugLockNote");
+    if(lockNote) lockNote.hidden = !locked;
+    if(locked && typeof validateProfileSlugField === "function") validateProfileSlugField(false);
+  }
   /* 新規プロフィールのID欄の初期値: ログイン中アカウントに
      登録IDがあり、自分の既存プロフィールのどれもそのIDを
      使っていない場合だけ、「最初のプロフィールの初期ID」
@@ -6871,14 +6934,39 @@
       };
       /* 重複チェックが通信エラーで実行できなかった場合の
          フォールバック（従来動作: owner+slug で自分の行を
-         探して更新、無ければ挿入）。 */
+         探して更新、無ければ挿入）。ただし ID は変更不可なの
+         で、このプロフィール（profileKey 一致）の行が既に
+         サーバーにあれば、その行の slug を正として保持し、
+         別 slug の行は作らない。 */
       var legacySave = function(){
-        Sb.client.from("profiles").select("id").eq("owner_id", user.id).eq("slug", slug).limit(1)
-          .then(function(res){
-            if(res && !res.error && res.data && res.data.length) updateRow(res.data[0].id);
-            else insertRow();
-          })
-          .catch(function(){ insertRow(); });
+        var bySlug = function(){
+          Sb.client.from("profiles").select("id").eq("owner_id", user.id).eq("slug", slug).limit(1)
+            .then(function(res){
+              if(res && !res.error && res.data && res.data.length) updateRow(res.data[0].id);
+              else insertRow();
+            })
+            .catch(function(){ insertRow(); });
+        };
+        if(entry.id){
+          Sb.client.from("profiles").select("id, slug, data").eq("owner_id", user.id).limit(100)
+            .then(function(res){
+              var prevRow = null;
+              if(res && !res.error && Array.isArray(res.data)){
+                res.data.forEach(function(r){
+                  if(!prevRow && r && r.data && String(r.data.profileKey || "") === String(entry.id)) prevRow = r;
+                });
+              }
+              if(prevRow){
+                if(prevRow.slug && prevRow.slug !== slug){
+                  slug = prevRow.slug;
+                  row.slug = prevRow.slug;
+                  d.profileSlug = prevRow.slug;
+                }
+                updateRow(prevRow.id);
+              } else bySlug();
+            })
+            .catch(function(){ bySlug(); });
+        } else bySlug();
       };
       /* 重複チェックと保存先の決定: slug（プロフィールID）は
          全ユーザーの全プロフィールを通じて一意。同じ slug の
@@ -6887,9 +6975,9 @@
          いる」ので案内を出してサーバー保存は行わない（端末内
          保存は呼び出し側で済んでいる）。自分の行（profileKey
          一致、または印のない移行前の行）があればそれを更新
-         する。slug を変更した場合は、同じ slug の行が無くて
-         も profileKey が一致する旧 slug の行を更新して引き
-         継ぐので、旧URLの行が残ることはない。 */
+         する。ID は一度決めたら変更不可なので、profileKey が
+         一致する既存行があれば、その行の slug を正として保持
+         し、別 slug への付け替えは行わない。 */
       Sb.client.from("profiles").select("id, owner_id, data").eq("slug", slug).limit(5)
         .then(function(res){
           if(!res || res.error || !Array.isArray(res.data)){ legacySave(); return; }
@@ -6908,7 +6996,7 @@
           }
           if(mine){ updateRow(mine.id); return; }
           if(entry.id){
-            Sb.client.from("profiles").select("id, data").eq("owner_id", user.id).limit(100)
+            Sb.client.from("profiles").select("id, slug, data").eq("owner_id", user.id).limit(100)
               .then(function(res2){
                 var prev = null;
                 if(res2 && !res2.error && Array.isArray(res2.data)){
@@ -6916,7 +7004,17 @@
                     if(!prev && r && r.data && String(r.data.profileKey || "") === String(entry.id)) prev = r;
                   });
                 }
-                if(prev) updateRow(prev.id);
+                if(prev){
+                  /* IDは変更不可: 既存行の slug を保持する
+                     （万一データ側の slug が変わっていても、
+                     サーバー上の行は元の slug のまま更新する）。 */
+                  if(prev.slug && prev.slug !== slug){
+                    slug = prev.slug;
+                    row.slug = prev.slug;
+                    d.profileSlug = prev.slug;
+                  }
+                  updateRow(prev.id);
+                }
                 else insertRow();
               })
               .catch(function(){ insertRow(); });
@@ -7756,7 +7854,9 @@
     if(currentEditingId === id){
       currentEditingId = null;
       editorMode = null;
+      slugLockValue = "";
       resetEditorToBlank();
+      try { syncSlugLockUI(); } catch(e){}
     }
   }
   /* 布教シートの管理's delete. A legacy sheet-only entry lives
@@ -10241,6 +10341,9 @@
       designColorPicked: !!state.designColorPicked,
       visibility: normalizeVisibility(state.visibility),
       profileSlug: (function(){
+        /* IDは変更不可: 確定IDがある編集中は、欄の値ではなく
+           確定IDを必ず使う（下書き保存を含む全経路のガード）。 */
+        if(typeof slugLockValue === "string" && slugLockValue) return slugLockValue;
         var el = $("f-profile-slug");
         var v = el ? el.value : state.profileSlug;
         return (typeof normalizeProfileSlug === "function") ? normalizeProfileSlug(v) : String(v || "").trim().toLowerCase();
@@ -10298,12 +10401,24 @@
       }
       data.profileSlug = slugCheck.normalized;
     }
+    /* IDは変更不可: 保存済みプロフィールの保存では、UI以外から
+       値が変わっていても元の slug を必ず保持する。 */
+    if(typeof slugLockValue === "string" && slugLockValue){
+      data.profileSlug = slugLockValue;
+    }
     /* Multi-profile save: a new profile is appended as its own
        entry; editing a saved person updates only their entry.
        The legacy single-profile key is kept in sync with this
        profile for older code paths. Quota fallbacks (stripping
        photos) live in writeProfiles(). */
     upsertProfile(data);
+    /* 保存が済んだプロフィールのIDは、ここで確定としてロックする
+       （新規作成→保存の直後から、同じ編集セッション内でも
+       ID欄が変更不可になる）。 */
+    if(data.profileSlug){
+      slugLockValue = data.profileSlug;
+      try { syncSlugLockUI(); } catch(e){}
+    }
     try { window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(data)); } catch(e){}
     /* ログイン中は Supabase の profiles テーブルにも保存する
        （失敗しても端末内保存だけで動作を続ける）。 */
@@ -10459,6 +10574,9 @@
       editorMode = "edit";
       currentEditingId = draft.editingId || null;
       applyProfileData(draft.data);
+      var draftEntry0 = (currentEditingId && typeof getProfileEntry === "function") ? getProfileEntry(currentEditingId) : null;
+      slugLockValue = lockedSlugForEntry(draftEntry0, draft.data);
+      try { syncSlugLockUI(); } catch(e){}
       return;
     }
     var profiles = readProfiles();
@@ -10467,6 +10585,8 @@
       editorMode = "edit";
       currentEditingId = last.id;
       applyProfileData(last.data);
+      slugLockValue = lockedSlugForEntry(last, null);
+      try { syncSlugLockUI(); } catch(e){}
       return;
     }
     var raw = null;
@@ -10477,6 +10597,8 @@
     if(!data || typeof data !== "object") return;
     editorMode = "edit";
     applyProfileData(data);
+    slugLockValue = lockedSlugForEntry(null, data);
+    try { syncSlugLockUI(); } catch(e){}
   }
 
   /* ---------- explicit save buttons ----------
