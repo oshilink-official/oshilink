@@ -687,9 +687,15 @@
   input[type="date"]{max-width:100%; min-width:0; box-sizing:border-box}
   .field input[type="date"], .opt-row input[type="date"]{display:block}
   .opt-row, .opt-row .opt-body{min-width:0}
-  .color-inline{display:flex; gap:9px; align-items:center}
-  .color-inline input[type="text"]{flex:1; min-width:0}
-  .color-inline input[type="color"]{width:46px; height:42px; border:1px solid var(--border-soft); border-radius:10px; background:var(--surface); padding:3px; cursor:pointer}
+  /* custom color picker: always-open SV pad + hue slider panel */
+  .cpick{background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:12px}
+  .cpick-sv{position:relative; height:150px; border-radius:12px; touch-action:none; cursor:pointer; box-shadow:inset 0 0 0 1px rgba(62,20,42,.14)}
+  .cpick-dot{position:absolute; width:22px; height:22px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.35), 0 1px 4px rgba(0,0,0,.3); transform:translate(-50%,-50%); pointer-events:none}
+  .cpick-hue{position:relative; height:24px; border-radius:999px; margin-top:14px; touch-action:none; cursor:pointer; background:linear-gradient(90deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000); box-shadow:inset 0 0 0 1px rgba(62,20,42,.14)}
+  .cpick-knob{position:absolute; top:50%; width:28px; height:28px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.3), 0 1px 4px rgba(0,0,0,.3); transform:translate(-50%,-50%); pointer-events:none}
+  .cpick-foot{display:flex; align-items:center; gap:10px; margin-top:12px}
+  .cpick-chip{width:38px; height:38px; border-radius:10px; border:2px solid rgba(62,20,42,.16); flex:none}
+  .cpick-code{font-size:15.5px; font-weight:900; color:var(--text); letter-spacing:.04em}
   /* member color: category chips (same pill chips as 推し検索) */
   .chip .color-dot{border-color:rgba(62,20,42,.25)}
   .mc-cat-label{display:block; font-size:12.5px; font-weight:900; margin:12px 0 6px}
@@ -1307,9 +1313,10 @@
           </div>
           <div class="field">
             <span class="flabel">好きな色から選ぶ<span class="sp-paid-badge">有料</span></span>
-            <div class="color-inline">
-              <input type="text" id="pfColorText" placeholder="例：#ef6aa5" autocomplete="off" />
-              <input type="color" id="pfColorPick" value="#ef6aa5" aria-label="デザインの色を自由に選ぶ" />
+            <div class="cpick" id="pfPicker">
+              <div class="cpick-sv" id="pfSvPad" aria-label="明るさと鮮やかさを選ぶ"><span class="cpick-dot" id="pfSvDot"></span></div>
+              <div class="cpick-hue" id="pfHueBar" aria-label="色あいを選ぶ"><span class="cpick-knob" id="pfHueKnob"></span></div>
+              <div class="cpick-foot"><span class="cpick-chip" id="pfColorChip"></span><span class="cpick-code" id="pfColorCode">#ef6aa5</span></div>
             </div>
           </div>
         </section>
@@ -1666,9 +1673,10 @@
     </div>
     <div class="field">
       <span class="flabel">好きな色から選ぶ<span class="sp-paid-badge">有料</span></span>
-      <div class="color-inline">
-        <input type="text" id="spColorText" placeholder="例：#ef6aa5" autocomplete="off" />
-        <input type="color" id="spColorPick" value="#ef6aa5" aria-label="サムネイルの色を自由に選ぶ" />
+      <div class="cpick" id="spPicker">
+        <div class="cpick-sv" id="spSvPad" aria-label="明るさと鮮やかさを選ぶ"><span class="cpick-dot" id="spSvDot"></span></div>
+        <div class="cpick-hue" id="spHueBar" aria-label="色あいを選ぶ"><span class="cpick-knob" id="spHueKnob"></span></div>
+        <div class="cpick-foot"><span class="cpick-chip" id="spColorChip"></span><span class="cpick-code" id="spColorCode">#ef6aa5</span></div>
       </div>
       <p class="hint">カラーピッカーで自由に選んだ色も、そのままサムネイルに反映されます。</p>
     </div>
@@ -4183,13 +4191,13 @@
     });
     $("pfPastelSwatches").innerHTML = pastel;
   }
+  var pfPicker = null;
   function renderDesignSetting(){
     if(!$("pfSwatches")) return;
     document.querySelectorAll("#pfSwatches .sp-swatch, #pfPastelSwatches .sp-swatch").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-pf-color").toLowerCase() === state.designColor.toLowerCase()));
     });
-    if(document.activeElement !== $("pfColorPick")) $("pfColorPick").value = state.designColor;
-    if(document.activeElement !== $("pfColorText")) $("pfColorText").value = state.designColor;
+    if(pfPicker) pfPicker.sync();
     /* design cards: pressed state + mini previews in the chosen color */
     if($("pfDesignSimpleBtn")) $("pfDesignSimpleBtn").setAttribute("aria-pressed", String(state.design === "simple"));
     if($("pfDesignCheckBtn")) $("pfDesignCheckBtn").setAttribute("aria-pressed", String(state.design === "check"));
@@ -4672,11 +4680,11 @@
     if(!b) return;
     pickPfColor(b.getAttribute("data-pf-color"));
   });
-  $("pfColorPick").addEventListener("input", function(){ pickPfColor(this.value); });
-  $("pfColorText").addEventListener("change", function(){
-    var v = this.value.trim();
-    if(/^#?[0-9a-f]{6}$/i.test(v)) pickPfColor(("#" + v.replace(/^#/, "")).toLowerCase());
-    else renderDesignSetting();
+  pfPicker = setupColorPicker({
+    pad: $("pfSvPad"), dot: $("pfSvDot"), hue: $("pfHueBar"), knob: $("pfHueKnob"),
+    chip: $("pfColorChip"), code: $("pfColorCode"),
+    get: function(){ return state.designColor; },
+    set: function(hex){ pickPfColor(hex); }
   });
   document.addEventListener("change", function(e){
     var t = e.target;
@@ -4931,6 +4939,96 @@
     else { r = c; b = x; }
     return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
   }
+  function rgbToHsv(r, g, b){
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    var h = 0;
+    if(d){
+      if(max === r) h = (((g - b) / d) % 6 + 6) % 6;
+      else if(max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, max === 0 ? 0 : d / max, max];
+  }
+  function hsvToHex(h, s, v){
+    h = ((h % 360) + 360) % 360;
+    var c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+    var r = 0, g = 0, b = 0;
+    if(h < 60){ r = c; g = x; }
+    else if(h < 120){ r = x; g = c; }
+    else if(h < 180){ g = c; b = x; }
+    else if(h < 240){ g = x; b = c; }
+    else if(h < 300){ r = x; b = c; }
+    else { r = c; b = x; }
+    function t(n){ var s2 = Math.round((n + m) * 255).toString(16); return s2.length < 2 ? "0" + s2 : s2; }
+    return "#" + t(r) + t(g) + t(b);
+  }
+  /* Always-open custom color picker (SV pad + hue slider), shared by
+     the profile editor and the share-sheet editor. cfg.get() returns
+     the current color hex; cfg.set(hex) applies a picked color the
+     same way the palette swatches do. sync() re-reads cfg.get() so
+     swatch picks (and loaded data) move the pad / slider / chip. */
+  function setupColorPicker(cfg){
+    var hsv = [0, 0, 1];
+    function paint(){
+      var hex = hsvToHex(hsv[0], hsv[1], hsv[2]);
+      cfg.pad.style.background = "linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, " + hsvToHex(hsv[0], 1, 1) + ")";
+      cfg.dot.style.left = (hsv[1] * 100) + "%";
+      cfg.dot.style.top = ((1 - hsv[2]) * 100) + "%";
+      cfg.dot.style.background = hex;
+      cfg.knob.style.left = (hsv[0] / 3.6) + "%";
+      cfg.knob.style.background = hex;
+      cfg.chip.style.background = hex;
+      cfg.code.textContent = hex;
+    }
+    function sync(){
+      var cur = String(cfg.get() || "").toLowerCase();
+      if(hsvToHex(hsv[0], hsv[1], hsv[2]) === cur){ paint(); return; }
+      var c = hexRgb(cur);
+      var v = rgbToHsv(c.r, c.g, c.b);
+      /* Gray / black / white carry no hue of their own: keep the
+         hue (and, for black, the saturation) from before so the pad
+         does not jump to red after picking a swatch like #ffffff. */
+      if(v[1] === 0) v[0] = hsv[0];
+      if(v[2] === 0){ v[0] = hsv[0]; v[1] = hsv[1]; }
+      hsv = v;
+      paint();
+    }
+    function emit(){
+      paint();
+      cfg.set(hsvToHex(hsv[0], hsv[1], hsv[2]));
+    }
+    function bindDrag(el, fn){
+      el.addEventListener("pointerdown", function(e){
+        e.preventDefault();
+        try{ el.setPointerCapture(e.pointerId); }catch(err){}
+        fn(e);
+        function mv(ev){ fn(ev); }
+        function up(){
+          el.removeEventListener("pointermove", mv);
+          el.removeEventListener("pointerup", up);
+          el.removeEventListener("pointercancel", up);
+        }
+        el.addEventListener("pointermove", mv);
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+      });
+    }
+    bindDrag(cfg.pad, function(e){
+      var r = cfg.pad.getBoundingClientRect();
+      hsv[1] = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      hsv[2] = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      emit();
+    });
+    bindDrag(cfg.hue, function(e){
+      var r = cfg.hue.getBoundingClientRect();
+      hsv[0] = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 360;
+      emit();
+    });
+    sync();
+    return { sync: sync };
+  }
 
   /* ---------- share page: step-by-step thumbnail builder + share actions ----------
      STEP 1: pick one of two thumbnail designs — the check pattern, or
@@ -5152,6 +5250,7 @@
      created in this session (labels only, blank values, when there
      is none). */
   var spState = { design:"simple", color:THUMB_ACCENT_DEFAULT, colorPicked:false, manual:false, img:"", imgSet:false, visibility:"private", rightsChecked:false, oshiId:null };
+  var spPicker = null;
 
   /* ---------- visibility (公開設定) ----------
      Three levels, chosen per profile and per 布教シート (the two
@@ -5779,8 +5878,7 @@
     document.querySelectorAll("#spSwatches .sp-swatch, #spPastelSwatches .sp-swatch").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-sp-color").toLowerCase() === spState.color.toLowerCase()));
     });
-    if(document.activeElement !== $("spColorPick")) $("spColorPick").value = spState.color;
-    if(document.activeElement !== $("spColorText")) $("spColorText").value = spState.color;
+    if(spPicker) spPicker.sync();
     /* STEP 3: live preview + zodiac from the birth date. Only this
        preview prompts for the name when it is unfilled (like the
        profile editor's preview); STEP 1 above keeps 「名前」. */
@@ -5941,8 +6039,7 @@
          with it marked as picked, so it survives): the
          member-color accent is the default. */
       spState.color = thumbAccentColor(profileSnapshot());
-      var cp = $("spColorPick"); if(cp) cp.value = spState.color;
-      var ct = $("spColorText"); if(ct) ct.value = spState.color;
+      if(spPicker) spPicker.sync();
     }
     /* この人のシート下書き（自動保存）があれば、保存済みシート
        や初期状態より新しい作業中データとして最後に復元する。
@@ -10307,20 +10404,16 @@
     scheduleSaveShareDraft();
     renderSharePage();
   });
-  $("spColorPick").addEventListener("input", function(){
-    spState.color = this.value;
-    spState.colorPicked = true;
-    scheduleSaveShareDraft();
-    renderSharePage();
-  });
-  $("spColorText").addEventListener("change", function(){
-    var v = this.value.trim();
-    if(/^#?[0-9a-f]{6}$/i.test(v)){
-      spState.color = ("#" + v.replace(/^#/, "")).toLowerCase();
+  spPicker = setupColorPicker({
+    pad: $("spSvPad"), dot: $("spSvDot"), hue: $("spHueBar"), knob: $("spHueKnob"),
+    chip: $("spColorChip"), code: $("spColorCode"),
+    get: function(){ return spState.color; },
+    set: function(hex){
+      spState.color = hex;
       spState.colorPicked = true;
+      scheduleSaveShareDraft();
+      renderSharePage();
     }
-    scheduleSaveShareDraft();
-    renderSharePage();
   });
   /* STEP 3: manual entry switches the thumbnail to the form values */
   ["sp-name", "sp-furigana", "sp-birth", "sp-height", "sp-blood", "sp-origin", "sp-points"].forEach(function(id){
