@@ -363,6 +363,10 @@
   .cta p{margin:4px 0 0; font-size:13.5px; color:var(--dim)}
   .btn-create{display:flex; align-items:center; justify-content:center; width:100%; margin-top:15px; min-height:52px; border:none; border-radius:999px; background:var(--grad); color:#330a20; font-size:16px; font-weight:900; text-decoration:none; box-shadow:0 8px 22px rgba(255,110,181,.35); cursor:pointer}
   .btn-create:active{opacity:.85}
+  /* top card secondary action: 「＋ 編集する」→ 管理一覧へ。
+     主ボタン（グラデーション）と区別するため白地＋ピンク枠にする。 */
+  .btn-edit-list{display:flex; align-items:center; justify-content:center; width:100%; margin-top:10px; min-height:52px; border:1.5px solid var(--pink); border-radius:999px; background:#fff; color:#330a20; font-size:16px; font-weight:900; text-decoration:none; cursor:pointer}
+  .btn-edit-list:active{opacity:.85}
   /* explicit save buttons (profile: after the last STEP / share page: before the share actions) */
   .save-action{margin-top:2px}
   .save-action--share{margin:0 0 14px}
@@ -1112,6 +1116,7 @@
       </div>
     </div>
     <button type="button" class="btn-create" data-open-editor>＋ 作成する</button>
+    <button type="button" class="btn-edit-list" data-open-manage>＋ 編集する</button>
   </section>
 
   <!-- 広告枠（推しLinkって？の上）: 広告ネットワークの審査が通ったら、
@@ -4380,6 +4385,13 @@
     gaView("top");
   }
   document.querySelectorAll("[data-open-editor]").forEach(function(b){ b.addEventListener("click", openEditor); });
+  function openManageList(){
+    /* トップの「＋ 編集する」：マイページの管理一覧（推しプロフィールの
+       管理）を直接開く。作成フローと同じくログイン必須の導線なので、
+       未ログインなら認証画面へ回し、ログイン完了後に管理一覧を開く。 */
+    requireAuth(function(){ openSubView("mypageProfilesView"); }, "プロフィールの編集");
+  }
+  document.querySelectorAll("[data-open-manage]").forEach(function(b){ b.addEventListener("click", openManageList); });
   $("btnBack").addEventListener("click", closeEditor);
   $("logoHome").addEventListener("click", function(e){ e.preventDefault(); closeMenuPanel(); showHomeView(); });
 
