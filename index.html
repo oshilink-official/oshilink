@@ -10528,7 +10528,7 @@
     };
   }
   function saveProfileNow(){
-    if(profileRestoring) return;
+    if(profileRestoring) return false;
     /* 二重ガード：保存もログイン必須。入口ガードをすり抜けた
        場合も、未ログインでは保存せずログインを促して止める。 */
     if(typeof authIsLoggedIn === "function" && !authIsLoggedIn()){
@@ -10539,14 +10539,20 @@
     clearTimeout(profileSaveTimer);
     profileSaveTimer = null;
     var data;
-    try { data = collectProfileData(); } catch(e){ return; }
-    if(!data) return;
+    try { data = collectProfileData(); } catch(e){
+      if(typeof toast === "function") toast("保存できませんでした。もう一度お試しください。", 5000);
+      return false;
+    }
+    if(!data) return false;
     /* A completely blank new profile (e.g. pressing 保存する on
        the share page without ever creating a profile) must not
        leave a nameless entry in the list. */
     if(!currentEditingId){
       var hasContent = !!(data.profileImg || (data.fields && (String(data.fields["f-name"] || "").trim() || String(data.fields["f-furigana"] || "").trim())));
-      if(!hasContent) return;
+      if(!hasContent){
+        if(typeof toast === "function") toast("名前を入力してから保存してください。", 5000);
+        return false;
+      }
     }
     /* プロフィールIDの検証: 形式が不正、または自分の他の
        プロフィールと重複している場合は保存を止め、ID欄に
@@ -10577,13 +10583,22 @@
        profile for older code paths. Quota fallbacks (stripping
        photos) live in writeProfiles(). */
     upsertProfile(data);
+    /* 保存が端末内に実際に書き込めたかを読み直して確認する。
+       容量不足などで書き込みが静かに失敗した場合は成功扱いに
+       せず止める（共有欄が「未保存」のままなのに「保存しました」
+       と出る食い違いを防ぐ）。確定IDは書き込まれたエントリ側の
+       値を正とする。 */
+    var savedEntry = getProfileEntry(currentEditingId);
+    var persistedSlug = lockedSlugForEntry(savedEntry, data);
+    if(!savedEntry || (data.profileSlug && persistedSlug !== data.profileSlug)){
+      if(typeof toast === "function") toast("保存できませんでした。端末の空き容量を確認して、もう一度お試しください。", 5000);
+      return false;
+    }
     /* 保存が済んだプロフィールのIDは、ここで確定としてロックする
        （新規作成→保存の直後から、同じ編集セッション内でも
        ID欄が変更不可になる）。 */
-    if(data.profileSlug){
-      slugLockValue = data.profileSlug;
-      try { syncSlugLockUI(); } catch(e){}
-    }
+    slugLockValue = persistedSlug;
+    try { syncSlugLockUI(); } catch(e){}
     /* 保存でIDが確定したら、共有欄（プロフィール入力・
        プレビュー・シート側）の表示も「保存済み」に切り替える。 */
     try { renderPreview(); } catch(e){}
@@ -10593,6 +10608,7 @@
     /* ログイン中は Supabase の profiles テーブルにも保存する
        （失敗しても端末内保存だけで動作を続ける）。 */
     try { sbSaveProfile({ id: currentEditingId, updatedAt: Date.now(), data: data }); } catch(e){}
+    return true;
   }
   /* ---------- editor draft (work in progress) ----------
      Auto-save writes the draft, not the saved profile. The draft
