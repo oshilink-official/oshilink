@@ -4754,26 +4754,26 @@
 
   /* ---------- 無料プランの上限とプレミアム案内 ----------
      無料プラン: 好きな曲2曲まで / おすすめ動画1本まで。
-     上限を超えて「追加」を押したら、追加はせずにプレミアム
-     プランの案内モーダルを出す。 */
+     上限を超えて「追加」を押したら、追加はせずに共通の
+     プレミアム案内モーダル（showPremiumInfoModal）を出す。
+     運営者（admin）とプレミアム有効なアカウントは上限の
+     対象外で無制限に追加できる（ピッカー側の pickerUnlocked
+     と同じ判定に揃える）。 */
   var FREE_SONG_LIMIT = 2;
   var FREE_VIDEO_LIMIT = 1;
-  function openPremiumModal(){
-    $("premiumModal").classList.add("open");
-  }
   $("btnAddSong").addEventListener("click", function(){
     /* 曲は最初から無料上限ぶん（2枠）のスロットが表示されているので、
        「＋ 曲を追加」は3曲目の追加＝上限超え。判定は「埋まった曲数」
        ではなく「スロット数」で行う（動画と同じ考え方）。埋まった数で
        判定すると、空き枠があるうちは検索モーダルが開いてしまい、
        案内が出ない不具合になる。 */
-    if(state.songs.length >= FREE_SONG_LIMIT){ openPremiumModal(); return; }
+    if(!pickerUnlocked() && state.songs.length >= FREE_SONG_LIMIT){ showPremiumInfoModal(); return; }
     state.songs.push(null);
     renderSongSlots();
     scheduleSaveProfile();
   });
   $("btnAddVideo").addEventListener("click", function(){
-    if(state.videos.length >= FREE_VIDEO_LIMIT){ openPremiumModal(); return; }
+    if(!pickerUnlocked() && state.videos.length >= FREE_VIDEO_LIMIT){ showPremiumInfoModal(); return; }
     state.videos.push({url:"", title:"", comment:""});
     renderVideos();
     scheduleSaveProfile();
