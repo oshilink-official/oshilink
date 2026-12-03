@@ -364,8 +364,9 @@
   .btn-create{display:flex; align-items:center; justify-content:center; width:100%; margin-top:15px; min-height:52px; border:none; border-radius:999px; background:var(--grad); color:#330a20; font-size:16px; font-weight:900; text-decoration:none; box-shadow:0 8px 22px rgba(255,110,181,.35); cursor:pointer}
   .btn-create:active{opacity:.85}
   /* top card secondary action: 「＋ 編集する」→ 管理一覧へ。
-     主ボタン（グラデーション）と区別するため白地＋ピンク枠にする。 */
-  .btn-edit-list{display:flex; align-items:center; justify-content:center; width:100%; margin-top:10px; min-height:52px; border:1.5px solid var(--pink); border-radius:999px; background:#fff; color:#330a20; font-size:16px; font-weight:900; text-decoration:none; cursor:pointer}
+     主ボタン（.btn-create = var(--grad)）と同系統のピンクグラデーションで、
+     主ボタンより一段薄いトーンにする。 */
+  .btn-edit-list{display:flex; align-items:center; justify-content:center; width:100%; margin-top:10px; min-height:52px; border:none; border-radius:999px; background:linear-gradient(90deg,#ff9cc9,#ffd0e6); color:#330a20; font-size:16px; font-weight:900; text-decoration:none; box-shadow:0 8px 22px rgba(255,110,181,.22); cursor:pointer}
   .btn-edit-list:active{opacity:.85}
   /* explicit save buttons (profile: after the last STEP / share page: before the share actions) */
   .save-action{margin-top:2px}
