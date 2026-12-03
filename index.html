@@ -688,7 +688,7 @@
   .field input[type="date"], .opt-row input[type="date"]{display:block}
   .opt-row, .opt-row .opt-body{min-width:0}
   /* custom color picker: always-open SV pad + hue slider panel */
-  .cpick{background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:12px}
+  .cpick{position:relative; background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:12px}
   .cpick-sv{position:relative; height:150px; border-radius:12px; touch-action:none; cursor:pointer; box-shadow:inset 0 0 0 1px rgba(62,20,42,.14)}
   .cpick-dot{position:absolute; width:22px; height:22px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.35), 0 1px 4px rgba(0,0,0,.3); transform:translate(-50%,-50%); pointer-events:none}
   .cpick-hue{position:relative; height:24px; border-radius:999px; margin-top:14px; touch-action:none; cursor:pointer; background:linear-gradient(90deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000); box-shadow:inset 0 0 0 1px rgba(62,20,42,.14)}
@@ -696,6 +696,15 @@
   .cpick-foot{display:flex; align-items:center; gap:10px; margin-top:12px}
   .cpick-chip{width:38px; height:38px; border-radius:10px; border:2px solid rgba(62,20,42,.16); flex:none}
   .cpick-code{font-size:15.5px; font-weight:900; color:var(--text); letter-spacing:.04em}
+  /* premium lock overlay on the color picker: shown unless the
+     signed-in account is an admin or has premium. Covers the whole
+     panel so drags / taps never reach the pad or the hue slider. */
+  .cpick-lock{position:absolute; inset:0; z-index:3; border-radius:16px; background:rgba(255,255,255,.78); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; text-align:center; padding:18px 16px}
+  .cpick-lock[hidden]{display:none}
+  .cpick-lock-ic{width:44px; height:44px; border-radius:50%; background:var(--pink-soft); color:var(--pink); display:flex; align-items:center; justify-content:center; margin-bottom:4px}
+  .cpick-lock-ic svg{width:22px; height:22px}
+  .cpick-lock-title{margin:0; font-size:14.5px; font-weight:900; color:var(--text); line-height:1.55}
+  .cpick-lock-sub{margin:0; font-size:12px; color:var(--dim); line-height:1.65}
   /* member color: category chips (same pill chips as 推し検索) */
   .chip .color-dot{border-color:rgba(62,20,42,.25)}
   .mc-cat-label{display:block; font-size:12.5px; font-weight:900; margin:12px 0 6px}
@@ -1317,6 +1326,11 @@
               <div class="cpick-sv" id="pfSvPad" aria-label="明るさと鮮やかさを選ぶ"><span class="cpick-dot" id="pfSvDot"></span></div>
               <div class="cpick-hue" id="pfHueBar" aria-label="色あいを選ぶ"><span class="cpick-knob" id="pfHueKnob"></span></div>
               <div class="cpick-foot"><span class="cpick-chip" id="pfColorChip"></span><span class="cpick-code" id="pfColorCode">#ef6aa5</span></div>
+              <div class="cpick-lock" data-picker-lock>
+                <span class="cpick-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+                <p class="cpick-lock-title">この機能はプレミアムプランで使えます</p>
+                <p class="cpick-lock-sub">プレミアムプランは近日公開予定です</p>
+              </div>
             </div>
           </div>
         </section>
@@ -1677,6 +1691,11 @@
         <div class="cpick-sv" id="spSvPad" aria-label="明るさと鮮やかさを選ぶ"><span class="cpick-dot" id="spSvDot"></span></div>
         <div class="cpick-hue" id="spHueBar" aria-label="色あいを選ぶ"><span class="cpick-knob" id="spHueKnob"></span></div>
         <div class="cpick-foot"><span class="cpick-chip" id="spColorChip"></span><span class="cpick-code" id="spColorCode">#ef6aa5</span></div>
+        <div class="cpick-lock" data-picker-lock>
+          <span class="cpick-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+          <p class="cpick-lock-title">この機能はプレミアムプランで使えます</p>
+          <p class="cpick-lock-sub">プレミアムプランは近日公開予定です</p>
+        </div>
       </div>
       <p class="hint">カラーピッカーで自由に選んだ色も、そのままサムネイルに反映されます。</p>
     </div>
@@ -4688,7 +4707,8 @@
     pad: $("pfSvPad"), dot: $("pfSvDot"), hue: $("pfHueBar"), knob: $("pfHueKnob"),
     chip: $("pfColorChip"), code: $("pfColorCode"),
     get: function(){ return state.designColor; },
-    set: function(hex){ pickPfColor(hex); }
+    set: function(hex){ pickPfColor(hex); },
+    locked: function(){ return !pickerUnlocked(); }
   });
   document.addEventListener("change", function(e){
     var t = e.target;
@@ -5005,6 +5025,9 @@
     }
     function bindDrag(el, fn){
       el.addEventListener("pointerdown", function(e){
+        /* プレミアムロック中はドラッグを受け付けない（オーバー
+           レイが表面も覆うが、判定はここでも行う）。 */
+        if(typeof cfg.locked === "function" && cfg.locked()) return;
         e.preventDefault();
         try{ el.setPointerCapture(e.pointerId); }catch(err){}
         fn(e);
@@ -6655,6 +6678,28 @@
       return Promise.resolve(false);
     }
   }
+  /* ---------- カラーピッカーのプレミアムロック ----------
+     「好きな色から選ぶ」のピッカーはプレミアム機能。運営者
+     （sbIsAdmin）とプレミアム有効なアカウントだけが使える。
+     プレミアムの販売はまだ始まっていないため、プレミアム側の
+     判定（sbIsPremium）は現時点では常に false で、販売開始時
+     に有効化の仕組みをここへ接続する。ロックは編集画面の
+     ピッカー操作だけに効かせ、保存済みプロフィールの表示
+     （公開ページ・プレビュー・サムネイル）には影響させない。 */
+  var sbIsPremium = false;
+  function pickerUnlocked(){
+    return !!(sbIsAdmin || sbIsPremium);
+  }
+  function syncPickerLocks(){
+    var unlocked = pickerUnlocked();
+    ["pfPicker", "spPicker"].forEach(function(id){
+      var box = $(id);
+      if(!box) return;
+      var lock = box.querySelector("[data-picker-lock]");
+      if(lock) lock.hidden = unlocked;
+      box.classList.toggle("is-locked", !unlocked);
+    });
+  }
   /* ---------- お知らせ（notices テーブル） ----------
      お知らせページと運営者ページの管理一覧は、どちらも
      notices テーブルから新しい順に読む。取得できないときは
@@ -7918,6 +7963,9 @@
     if($("btnLogoutMypage")) $("btnLogoutMypage").hidden = !loggedIn;
     if($("btnLoginMypage")) $("btnLoginMypage").hidden = loggedIn;
     if($("btnEditProfile")) $("btnEditProfile").hidden = !loggedIn;
+    /* ログイン状態・運営者判定が変わるたびにピッカーの
+       ロック表示も追従させる。 */
+    if(typeof syncPickerLocks === "function") syncPickerLocks();
   }
   function showAuthView(mode){
     closeMenuPanel();
@@ -10411,6 +10459,7 @@
   spPicker = setupColorPicker({
     pad: $("spSvPad"), dot: $("spSvDot"), hue: $("spHueBar"), knob: $("spHueKnob"),
     chip: $("spColorChip"), code: $("spColorCode"),
+    locked: function(){ return !pickerUnlocked(); },
     get: function(){ return spState.color; },
     set: function(hex){
       spState.color = hex;
