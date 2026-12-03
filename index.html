@@ -887,6 +887,8 @@
   .share-url{margin:0 0 10px; border:1px solid var(--border-soft); background:var(--surface-3); border-radius:11px; padding:9px 11px; font-size:12px; color:var(--dim); overflow-wrap:anywhere; line-height:1.55}
   .share-url b{display:block; font-size:11px; color:var(--pink); letter-spacing:.06em; margin-bottom:2px}
   .share-nourl{margin:0 0 10px; border:1px dashed var(--border-soft); background:var(--surface-3); border-radius:11px; padding:9px 11px; font-size:12px; color:var(--dim); line-height:1.65}
+  .share-goto{margin:0 0 10px; font-size:12.5px}
+  .share-goto-link{background:none; border:none; padding:0; font:inherit; font-weight:900; color:var(--pink); text-decoration:underline; cursor:pointer}
   .share-note{margin:10px 0 0; font-size:11.5px; color:var(--faint); line-height:1.65}
   .share-tagline{margin:8px 0 0; font-size:12px; font-weight:900; color:var(--pink)}
   /* ===== share page: link thumbnail (OGP) examples =====
@@ -1509,6 +1511,12 @@
           </div>
         </section>
 
+        <section class="fcard" aria-label="共有リンク">
+          <h2>共有リンク</h2>
+          <p class="sub">この推しプロフィールの共有用リンクです。リンクを開くとプロフィールが表示され、SNSに貼ると布教シートがサムネイルとして表示されます。</p>
+          <div id="profileFormShareBox"></div>
+        </section>
+
         <section class="fcard" aria-label="公開設定">
           <h2>公開設定</h2>
           <p class="sub">この推しプロフィールを誰が見られるかを選べます。プロフィールごとに保存され、あとからいつでも変更できます。</p>
@@ -1557,6 +1565,11 @@
       <p class="pane-label">サムネイルのプレビュー</p>
       <div class="sp-big-preview"><div id="spPreviewBig"></div></div>
       <div id="spMountPreview"></div>
+      <section class="fcard" aria-label="共有する" style="margin-top:14px">
+        <h2>共有する</h2>
+        <p class="sub">あなたの推しプロフィールを、そのままSNSで共有できます。</p>
+        <div id="spPreviewShareBox"></div>
+      </section>
     </div>
   </div>
 </div>
@@ -4045,22 +4058,14 @@
        preview that an added SNS link was picked up. */
     if(snsItems) html += secHead(IC.other, "推しの公式SNS・外部リンク") + '<div class="pv-snslist">' + snsItems + '</div></div>';
 
-    /* share: シート側の共有ステップと同じ基準で、この
-       プロフィール自身のIDが確定している場合だけ URL と
-       共有ボタンを出す。未確定の間は案内だけを表示する。 */
-    var sUrl = getShareUrl(name);
+    /* share: 全共有欄で統一した表示状態（shareLinkState）に
+       そろえる。IDが保存済みで確定している場合だけ URL と
+       共有ボタンを出し、未設定なら ID設定への案内＋リンク、
+       入力済みだが未保存なら保存を促す案内だけを出す。 */
+    var shState = shareLinkState();
+    var sUrl = shState.mode === "saved" ? getShareUrl(name) : "";
     html += '<div class="share-box"><h3>このページをシェア</h3>'
-      + (sUrl ? '<p class="share-url"><b>推しプロフィールのURL</b>' + esc(sUrl) + '</p>' : '')
-      + (sUrl ? '' : '<p class="share-nourl">プロフィールIDを設定すると、この推し専用のURLが発行されます。</p>')
-      + '<div class="share-row">'
-      + (sUrl ? '<button type="button" class="share-btn" data-share="copy">' + IC.copy + 'URLをコピー</button>' : '')
-      + (sUrl ? '<button type="button" class="share-btn" data-share="qr">' + IC.qr + 'QRコード</button>' : '')
-      + (sUrl ? '<button type="button" class="share-btn" data-share="x">' + IC.x + 'Xでポスト</button>' : '')
-      + (sUrl ? '<button type="button" class="share-btn" data-share="line">' + IC.line + 'LINEで送る</button>' : '')
-      + (sUrl ? '<button type="button" class="share-btn wide" data-share="other">' + IC.share + 'その他のアプリで共有</button>' : '')
-      + '</div>'
-      + '<p class="share-tagline">' + SITE_HASHTAG + '</p>'
-      + '<p class="share-note">共有先のSNSやアプリの仕様により、プレビューの表示内容が異なる場合があります。</p>'
+      + shareBoxHtml(shState, sUrl, "profile")
       + '</div>';
 
     /* この推しのアルバム（アフィリエイト）: 公開プロフィールの
@@ -4088,6 +4093,9 @@
     renderDesignSetting();
     scheduleSaveProfile();
     scheduleSnsEmbeds();
+    /* 入力画面側の共有欄（ID欄の真下・シートのプレビュー）も
+       同じ表示状態にそろえる。 */
+    syncShareBoxes();
   }
 
   /* ---------- profile design (editor STEP 1) ----------
@@ -4809,6 +4817,40 @@
     var name = profileNameForShare();
     var text = shareText(name);
     var url = getShareUrl(name);
+    var title = shareTitle(name);
+    if(kind === "x"){
+      window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
+    } else if(kind === "line"){
+      window.open("https://line.me/R/msg/text/?" + encodeURIComponent(url ? text + "\n" + url : text), "_blank", "noopener");
+    } else if(kind === "copy"){
+      if(url) copyTextToClipboard(url, "URLをコピーしました");
+    } else if(kind === "other"){
+      var payload = url ? { title:title, text:text, url:url } : { title:title, text:text };
+      var fb = url || text;
+      if(!shareViaWebApi(payload, fb, url ? "URLをコピーしました" : "共有文をコピーしました")){
+        copyTextToClipboard(fb, url ? "この端末では直接共有できないため、URLをコピーしました" : "共有文をコピーしました");
+      }
+    } else if(kind === "qr"){
+      if(url) openQrModal(url, url);
+    }
+  });
+
+  /* share (delegated, outside the preview): プロフィール入力
+     欄の下とシートのプレビューに置かれた共有欄のボタンと、
+     「ID設定はこちら」リンクの処理。ctx="sheet" のボタンは
+     シートの共有ステップと同じ共有URL（spShareUrl）を使う。 */
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if(!t || !t.closest) return;
+    var g = t.closest("[data-goto-slug]");
+    if(g){ gotoProfileSlugField(); return; }
+    var b = t.closest("[data-share-link]");
+    if(!b) return;
+    var kind = b.getAttribute("data-share-link");
+    var ctx = b.getAttribute("data-share-ctx") || "profile";
+    var name = ctx === "sheet" ? spCurrentName() : profileNameForShare();
+    var url = ctx === "sheet" ? spShareUrl() : getShareUrl(name);
+    var text = shareText(name);
     var title = shareTitle(name);
     if(kind === "x"){
       window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
@@ -5562,15 +5604,22 @@
     syncSheetVisibilityUI();
     var d = getSpData();
     var name = spCurrentName();
-    var url = getShareUrl(name);
+    /* 共有リンクの表示状態は全共有欄で統一（shareLinkState）。
+       URLを出すのは、IDが保存済みで確定している場合だけ。
+       入力済みでも未保存なら、まだ使えないURLをコピー・
+       共有できる状態にはしない。 */
+    var shState = shareLinkState();
     /* 単体シート画面で、推しプロフィールが選ばれていない
        （未選択・手入力）間は、そのシート専用のURLは存在
        しないので URL を出さない（編集中プロフィールの
-       URLが紛れ込むのも防ぐ）。 */
+       URLが紛れ込むのも防ぐ）。この場合は従来どおりの
+       案内文のままにする。 */
+    var standaloneNoPick = false;
     if(typeof sheetMountMode !== "undefined" && sheetMountMode === "standalone"){
       var picked = (typeof spState.oshiId === "string" && spState.oshiId && spState.oshiId !== "__manual" && spState.oshiId !== "__current");
-      if(!picked) url = "";
+      if(!picked) standaloneNoPick = true;
     }
+    var url = (!standaloneNoPick && shState.mode === "saved") ? getShareUrl(name) : "";
     $("shareSampleNote").innerHTML = "";
     /* STEP 1: all three design choices preview the current content / color. */
     var simpleData = Object.assign({}, d, { design:"simple" });
@@ -5599,13 +5648,18 @@
     var bp = String($("sp-birth").value || "").split("-");
     $("spZodiacOut").textContent = (bp.length === 3 && +bp[1] && +bp[2]) ? zodiacOf(+bp[1], +bp[2]) : "―";
     /* STEP 4: share actions. URL はプロフィール自身のIDが
-       確定している場合だけ出す。未確定の間は URL 欄と
-       URL共有ボタン（コピー・QR・X・LINE・その他）を
-       すべて隠し、IDを設定すれば専用URLが発行される旨の
-       案内に切り替える（画像を保存だけは常に出す）。 */
-    $("spUrlBox").innerHTML = url
-      ? '<p class="share-url"><b>推しプロフィールのURL</b>' + esc(url) + '</p>'
-      : '<p class="share-nourl">プロフィールIDを設定すると、この推し専用のURLが発行されます。IDは「推しプロフィールを作成」タブのプロフィールID欄で設定できます。</p>';
+       保存済みで確定している場合だけ出す。未確定の間は
+       URL 欄と URL共有ボタン（コピー・QR・X・LINE・
+       その他）をすべて隠し、状態に応じた案内に切り替える
+       （画像を保存だけは常に出す）。単体シート画面で推し
+       未選択・手入力の間は従来どおりの案内文にする。 */
+    if(standaloneNoPick){
+      $("spUrlBox").innerHTML = '<p class="share-nourl">プロフィールIDを設定すると、この推し専用のURLが発行されます。IDは「推しプロフィールを作成」タブのプロフィールID欄で設定できます。</p>';
+    } else if(shState.mode === "saved"){
+      $("spUrlBox").innerHTML = '<p class="share-url"><b>推しプロフィールのURL</b>' + esc(url) + '</p>';
+    } else {
+      $("spUrlBox").innerHTML = shareGuidanceHtml(shState);
+    }
     $("spShareCopyBig").hidden = !url;
     $("spShareQr").hidden = !url;
     $("spShareX").hidden = !url;
@@ -5618,6 +5672,9 @@
     $("spShareOther").innerHTML = IC.share + "その他のアプリで共有";
     if(window.requestAnimationFrame) requestAnimationFrame(fitOgThumb);
     if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitOgThumb);
+    /* シートのプレビュー側とプロフィール入力側の共有欄も
+       同じ表示状態にそろえる。 */
+    syncShareBoxes();
   }
   /* Reset the share page to a completely blank sheet: every
      STEP 3 field empty, no photo, blood type / origin unselected,
@@ -6703,6 +6760,114 @@
     }
     if(typeof currentEditingId === "string" && currentEditingId.indexOf("sb-") === 0) return currentEditingId.slice(3);
     return "";
+  }
+  /* ---------- 共有リンクの表示状態（全共有欄で統一） ----------
+     共有URLは全箇所で同じ「推しプロフィールのURL」（開くと
+     プロフィール、SNSに貼ると布教シートがサムネイル）。
+     共有欄（プロフィール入力のID欄の下／プロフィール
+     プレビュー／シートの共有ステップ／シートのプレビュー）は
+     すべて次の3状態で出し分ける:
+       "saved"  : IDが保存済みで確定している
+                  → URL欄と共有ボタンを出す。保存後に未保存の
+                    変更があっても、URL自体は実在するので出す
+                    （リンク先は保存済みの内容）。
+       "unsaved": IDは入力されているが、まだ「保存する」を
+                  押していない → URLはまだ使えないので、
+                  コピー・共有できる状態にはせず、保存すれば
+                  使えるようになる旨の案内だけを出す。
+       "none"   : ID未設定 → 案内＋「ID設定はこちら」リンク
+                  （プロフィール入力タブのID欄へジャンプ）。 */
+  function shareLinkState(){
+    var saved = "";
+    if(typeof slugLockValue === "string" && slugLockValue){
+      var lv = normalizeProfileSlug(slugLockValue);
+      if(lv && validProfileSlug(lv)) saved = lv;
+    }
+    if(!saved && typeof currentEditingId === "string" && currentEditingId && typeof getProfileEntry === "function"){
+      try { saved = lockedSlugForEntry(getProfileEntry(currentEditingId), null); } catch(e){}
+    }
+    if(saved) return { mode:"saved", slug:saved };
+    var el = $("f-profile-slug");
+    var v = el ? normalizeProfileSlug(el.value) : "";
+    if(v && validProfileSlug(v)) return { mode:"unsaved", slug:v };
+    return { mode:"none", slug:"" };
+  }
+  /* 共有ボタンの並び（プロフィール入力欄の下・シートの
+     プレビューなど、renderPreview の外に置かれる共有欄用）。
+     クリック処理は data-share-link の委譲ハンドラが担う。 */
+  function shareButtonsHtml(ctx){
+    return '<div class="share-row">'
+      + '<button type="button" class="share-btn" data-share-link="copy" data-share-ctx="' + ctx + '">' + IC.copy + 'URLをコピー</button>'
+      + '<button type="button" class="share-btn" data-share-link="qr" data-share-ctx="' + ctx + '">' + IC.qr + 'QRコード</button>'
+      + '<button type="button" class="share-btn" data-share-link="x" data-share-ctx="' + ctx + '">' + IC.x + 'Xでポスト</button>'
+      + '<button type="button" class="share-btn" data-share-link="line" data-share-ctx="' + ctx + '">' + IC.line + 'LINEで送る</button>'
+      + '<button type="button" class="share-btn wide" data-share-link="other" data-share-ctx="' + ctx + '">' + IC.share + 'その他のアプリで共有</button>'
+      + '</div>';
+  }
+  /* ID未確定（未設定／未保存）のときに共有欄へ出す案内。
+     URL文字列自体は「使えるリンク」としては提示しない。 */
+  function shareGuidanceHtml(st){
+    if(st && st.mode === "unsaved"){
+      return '<p class="share-nourl">IDは設定されていますが、まだ保存されていません。「保存する」を押すと、この推し専用のURLが使えるようになります。</p>';
+    }
+    return '<p class="share-nourl">IDを設定すると、ここに共有リンクが表示されます。</p>'
+      + '<p class="share-goto"><button type="button" class="share-goto-link" data-goto-slug>ID設定はこちら</button></p>';
+  }
+  /* 共有欄の中身一式（状態に応じて URL＋ボタン か案内だけ）。 */
+  function shareBoxHtml(st, url, ctx){
+    if(st.mode === "saved" && url){
+      return '<p class="share-url"><b>推しプロフィールのURL</b>' + esc(url) + '</p>'
+        + shareButtonsHtml(ctx)
+        + '<p class="share-tagline">' + SITE_HASHTAG + '</p>'
+        + '<p class="share-note">共有先のSNSやアプリの仕様により、プレビューの表示内容が異なる場合があります。</p>';
+    }
+    return shareGuidanceHtml(st);
+  }
+  /* プロフィール入力画面（ID欄の真下）の共有欄を描き直す。
+     ID入力・保存のたびに状態が変わるので、編集系の再描画
+     （renderPreview / renderSharePage / 保存処理）から呼ばれる。 */
+  function renderProfileFormShare(){
+    var box = $("profileFormShareBox");
+    if(!box) return;
+    var st = shareLinkState();
+    var url = st.mode === "saved" ? getShareUrl(profileNameForShare()) : "";
+    box.innerHTML = shareBoxHtml(st, url, "profile");
+  }
+  /* 編集画面シートタブの「プレビュー」側の共有欄を描き直す。
+     表示するURLはシートの共有ステップとそろえ、ボタン側の
+     実際の共有URLはシート側の spShareUrl() を使う。 */
+  function renderSpPreviewShare(){
+    var box = $("spPreviewShareBox");
+    if(!box) return;
+    var st = shareLinkState();
+    var url = st.mode === "saved" ? getShareUrl(spCurrentName()) : "";
+    box.innerHTML = shareBoxHtml(st, url, "sheet");
+  }
+  function syncShareBoxes(){
+    try { renderProfileFormShare(); } catch(e){}
+    try { renderSpPreviewShare(); } catch(e){}
+  }
+  /* 「ID設定はこちら」: 同じ編集画面内のプロフィール入力
+     タブへ切り替え、ID入力欄までスクロールしてフォーカス
+     する。単体シート画面から押された場合は、先に編集中
+     プロフィールの編集画面を開いてからジャンプする。 */
+  function gotoProfileSlugField(){
+    var editor = $("editorView");
+    if(editor && editor.hidden && typeof openEditor === "function"){
+      if(typeof currentEditingId === "string" && currentEditingId) openEditor("edit", currentEditingId);
+      else openEditor("new");
+    }
+    if(typeof setBigTab === "function") setBigTab("profile");
+    if(typeof setPane === "function") setPane("form");
+    var el = $("f-profile-slug");
+    if(el){
+      setTimeout(function(){
+        try { el.scrollIntoView({ behavior:"smooth", block:"center" }); } catch(e){}
+        if(!el.disabled){
+          try { el.focus({ preventScroll:true }); } catch(e2){ try { el.focus(); } catch(e3){} }
+        }
+      }, 80);
+    }
   }
   /* 保存済みプロフィールに確定しているID（ロック値）を返す。
      優先順位: そのプロフィール自身に保存された profileSlug →
@@ -10419,6 +10584,11 @@
       slugLockValue = data.profileSlug;
       try { syncSlugLockUI(); } catch(e){}
     }
+    /* 保存でIDが確定したら、共有欄（プロフィール入力・
+       プレビュー・シート側）の表示も「保存済み」に切り替える。 */
+    try { renderPreview(); } catch(e){}
+    try { if(typeof renderSharePage === "function") renderSharePage(); } catch(e){}
+    try { syncShareBoxes(); } catch(e){}
     try { window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(data)); } catch(e){}
     /* ログイン中は Supabase の profiles テーブルにも保存する
        （失敗しても端末内保存だけで動作を続ける）。 */
