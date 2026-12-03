@@ -11042,7 +11042,8 @@
     if(saveProfileNow() === false) return;
     clearDraft();
     editorMode = "edit";
-    $("profileSaveFeedback").hidden = false;
+    /* 保存完了の通知はトーストのみに統一（ボタン直下のインライン
+       「✓ 保存しました」は出さない）。 */
     toast("保存しました");
     gaEvent("profile_saved");
   });
@@ -11074,7 +11075,8 @@
     clearDraft();
     editorMode = "edit";
     saveShareNow();
-    $("shareSaveFeedback").hidden = false;
+    /* 保存完了の通知はトーストのみに統一（ボタン直下のインライン
+       「✓ 保存しました」は出さない）。 */
     toast("保存しました");
     gaEvent("share_saved");
   });
