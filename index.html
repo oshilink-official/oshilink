@@ -5006,7 +5006,10 @@
      mid tone (pale yellow -> soft gold, pale pink -> soft rose).
      Achromatic accents (white / light gray, HSV saturation
      ~ 0) keep the plain RGB darkening, so their neutral gray
-     tones are exactly what they were before. */
+     tones are exactly what they were before. Low-chroma
+     yellow-family accents are the one exception to the rebuild
+     and take the near-white pale path instead (see paleToneHex
+     below): a saturation floor turns them khaki / olive. */
   function lightToneHex(hex, value, satFloor, achroF){
     var c = hexRgb(hex);
     var mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b);
@@ -5033,11 +5036,69 @@
     function ch(v){ var s = Math.round(Math.max(0, Math.min(255, v))).toString(16); return s.length < 2 ? "0" + s : s; }
     return "#" + ch(r1 + mm) + ch(g1 + mm) + ch(b1 + mm);
   }
+  /* HSV parts of a color: { h: 0..360, s: 0..1, v: 0..1 }. */
+  function hexHsv(hex){
+    var c = hexRgb(hex);
+    var mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b);
+    var d = mx - mn;
+    var h = 0;
+    if(d !== 0){
+      if(mx === c.r) h = 60 * (((c.g - c.b) / d) % 6);
+      else if(mx === c.g) h = 60 * ((c.b - c.r) / d + 2);
+      else h = 60 * ((c.r - c.g) / d + 4);
+      if(h < 0) h += 360;
+    }
+    return { h: h, s: mx === 0 ? 0 : d / mx, v: mx / 255, achro: d === 0 };
+  }
+  function hsvHex(h, s, v){
+    var v2 = v * 255;
+    var cc = v2 * s;
+    var xx = cc * (1 - Math.abs(((h / 60) % 2) - 1));
+    var mm = v2 - cc;
+    var r1 = 0, g1 = 0, b1 = 0;
+    if(h < 60){ r1 = cc; g1 = xx; }
+    else if(h < 120){ r1 = xx; g1 = cc; }
+    else if(h < 180){ g1 = cc; b1 = xx; }
+    else if(h < 240){ g1 = xx; b1 = cc; }
+    else if(h < 300){ r1 = xx; b1 = cc; }
+    else { r1 = cc; b1 = xx; }
+    function ch(x){ var t = Math.round(Math.max(0, Math.min(255, x))).toString(16); return t.length < 2 ? "0" + t : t; }
+    return "#" + ch(r1 + mm) + ch(g1 + mm) + ch(b1 + mm);
+  }
+  /* Pale, low-chroma YELLOW-family light accents (near-white
+     yellows such as #fefcdd / #fffbb9). Lifting their saturation
+     to the floor above rebuilds them as a saturated mid-tone
+     yellow — and a saturated mid-tone yellow is perceived as
+     khaki / olive, so the frames and check pattern still read
+     grayish and muddy. These colors therefore keep (almost)
+     their own hue and saturation and only step the value down a
+     little, so the surroundings stay near-white and bright: the
+     check pattern becomes white with a whisper of the color
+     instead of a khaki grid. Only the yellow family (hue
+     30..88) with low chroma (HSV saturation < 0.40) takes this
+     path; saturated light colors keep the HSV rebuild above,
+     and achromatic colors never reach here. */
+  function isPaleTone(hex){
+    var p = hexHsv(hex);
+    return !p.achro && p.s >= 0.05 && p.s < 0.40 && p.h >= 30 && p.h <= 88;
+  }
+  function paleToneHex(hex, value, satLift){
+    var p = hexHsv(hex);
+    return hsvHex(p.h, Math.min(1, p.s + satLift), value);
+  }
   /* Edge tone (frames, check pattern, icons) for light accents. */
-  function lightEdgeHex(hex){ return lightToneHex(hex, 0.82, 0.50, 0.5); }
+  function lightEdgeHex(hex){
+    if(isPaleTone(hex)) return paleToneHex(hex, 0.94, 0);
+    return lightToneHex(hex, 0.82, 0.50, 0.5);
+  }
   /* Label text tone for light accents: deeper than the edge so
-     the item labels stay readable on white. */
-  function lightTextHex(hex){ return lightToneHex(hex, 0.55, 0.62, 0.42); }
+     the item labels stay readable on white. Pale yellows get
+     only a small saturation lift, so the labels stay a soft
+     muted gold instead of turning olive. */
+  function lightTextHex(hex){
+    if(isPaleTone(hex)) return paleToneHex(hex, 0.60, 0.17);
+    return lightToneHex(hex, 0.55, 0.62, 0.42);
+  }
   /* Deep background tone in the same color family as the accent:
      the hue is kept, the saturation is muted a little and the
      lightness is pinned low, so the 推しLinkカラー thumbnail's
