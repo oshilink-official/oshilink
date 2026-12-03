@@ -704,8 +704,14 @@
   .premium-info-card{position:relative}
   .premium-info-x{position:absolute; top:10px; right:10px; width:36px; height:36px; border-radius:50%; border:1px solid var(--border); background:var(--surface-3); color:var(--text); font-size:17px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0}
   .premium-info-list{margin:0 0 14px; padding:0; list-style:none; display:flex; flex-direction:column; gap:9px}
-  .premium-info-list li{display:flex; align-items:flex-start; gap:8px; font-size:14px; font-weight:700; color:var(--text); line-height:1.55}
-  .premium-info-list li::before{content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--pink); margin-top:7px}
+  .premium-info-list li{display:flex; align-items:flex-start; gap:8px; font-size:14px; font-weight:400; color:#6b3448; line-height:1.55}
+  .premium-info-list li::before{content:""; flex:none; width:8px; height:8px; border-radius:50%; background:#ff6eb5; margin-top:7px}
+  /* card text styling matched to the approved mock: deep plum
+     heading, softer body text, pale pink "coming soon" note and a
+     less heavy close button (backdrop stays translucent black) */
+  .premium-info-card h2{color:#5b2333}
+  .premium-info-card .premium-info-soon{color:#a05a76}
+  .premium-info-card .btn-save{font-weight:700}
   /* center the premium info card in the viewport (this modal only;
      the shared .modal uses margin:4vh auto = top-anchored) */
   #premiumInfoModal.open{display:flex}
@@ -2662,7 +2668,7 @@
       <li>限定デザインが使える</li>
       <li>好きな曲・おすすめ動画が無制限に追加できる</li>
     </ul>
-    <p class="m-note">プレミアムプランは近日公開予定です。</p>
+    <p class="m-note premium-info-soon">プレミアムプランは近日公開予定です。</p>
     <button type="button" class="btn-save" data-close-modal>閉じる</button>
   </div>
 </div>
