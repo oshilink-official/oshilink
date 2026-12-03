@@ -6729,6 +6729,13 @@
     if(typeof currentEditingId === "string" && currentEditingId.indexOf("sb-") === 0) return currentEditingId.slice(3);
     return "";
   }
+  /* サーバー保存がプロフィールIDの重複で拒否されたエントリの
+     記録（entryId → slug）。端末内保存は済んでいても、そのIDは
+     サーバー側では自分のものとして確定していない（URLを開くと
+     相手のプロフィールになる）ため、共有欄では「保存済み」と
+     して扱わない。sbSaveProfile が重複を検出したときに記録し、
+     サーバー保存が成功するか、別のIDに変えたら解除する。 */
+  var sbSlugConflictByEntry = {};
   /* ---------- 共有リンクの表示状態（全共有欄で統一） ----------
      共有URLは全箇所で同じ「推しプロフィールのURL」（開くと
      プロフィール、SNSに貼ると布教シートがサムネイル）。
@@ -6753,6 +6760,23 @@
     }
     if(!saved && typeof currentEditingId === "string" && currentEditingId && typeof getProfileEntry === "function"){
       try { saved = lockedSlugForEntry(getProfileEntry(currentEditingId), null); } catch(e){}
+    }
+    /* サーバー側で「そのIDは他の人が使用中」と判明している
+       場合は、端末内に保存されていても確定扱いにしない
+       （URLを出すと相手のプロフィールへのリンクになる）。
+       判定はセッション内の記録と、端末内エントリに残した
+       目印（data.slugConflict）の両方を見る。 */
+    if(saved && typeof currentEditingId === "string" && currentEditingId){
+      var conflictSlug = sbSlugConflictByEntry[String(currentEditingId)] || "";
+      if(!conflictSlug && typeof getProfileEntry === "function"){
+        try {
+          var cEntry = getProfileEntry(currentEditingId);
+          if(cEntry && cEntry.data && typeof cEntry.data.slugConflict === "string"){
+            conflictSlug = normalizeProfileSlug(cEntry.data.slugConflict);
+          }
+        } catch(e){}
+      }
+      if(conflictSlug && conflictSlug === saved) saved = "";
     }
     if(saved) return { mode:"saved", slug:saved };
     var el = $("f-profile-slug");
@@ -6850,7 +6874,12 @@
       var d = entry.data || {};
       if(typeof d.profileSlug === "string"){
         var own = normalizeProfileSlug(d.profileSlug);
-        if(own && validProfileSlug(own)) return own;
+        if(own && validProfileSlug(own)){
+          /* サーバー側で重複が確定しているIDは「確定したID」
+             として扱わない（ロックせず、直せる状態にする）。 */
+          if(typeof d.slugConflict === "string" && normalizeProfileSlug(d.slugConflict) === own) return "";
+          return own;
+        }
       }
       if(String(entry.id || "").indexOf("sb-") === 0){
         var sbs = String(entry.id).slice(3);
@@ -7030,6 +7059,131 @@
       Object.keys(value).forEach(function(k){ sbCollectBucketPaths(value[k], out); });
     }
   }
+  /* ---------- プロフィールIDのサーバー側重複チェック ----------
+     slug（プロフィールID）は全ユーザーの全プロフィールを通じ
+     て一意。ただし RLS のため、他のユーザーの非公開プロフィー
+     ルの行は SELECT では見えず、従来のチェックをすり抜けて
+     いた（保存時にDBの一意制約エラーになり、エラーも握り
+     つぶされていた）。
+     ここではまず SELECT で見える範囲を確認し、1行も見つから
+     なかった場合に限り、存在の有無だけを返す RPC
+     （public.is_slug_taken）でも確認する。RPC が未導入・失敗
+     の環境では SELECT の結果だけで判定する（従来動作への
+     フォールバック）。
+     結果は callback({ taken, mine, known }) で返す:
+       taken: 他のユーザー、または自分の別のプロフィールが
+              その slug を使っている
+       mine : その slug を持つ自分の既存行（このプロフィールの
+              行として更新すべきもの）。無ければ null
+       known: false のときは判定材料が揃わなかった（通信エラー
+              等）。呼び出し側は従来の保存経路にフォールバック
+              する。 */
+  function sbCheckSlugTaken(slug, entryId, done){
+    var called = false;
+    var finish = function(taken, mine, known){
+      if(called) return;
+      called = true;
+      try { done({ taken: !!taken, mine: mine || null, known: known !== false }); } catch(e){}
+    };
+    var user = null;
+    try { user = Auth.currentUser(); } catch(e){}
+    if(!Sb.available() || !user || !user._sb || !user.id){ finish(false, null, false); return; }
+    var rpcCheck = function(){
+      try {
+        if(!Sb.client || typeof Sb.client.rpc !== "function"){ finish(false, null, false); return; }
+        Sb.client.rpc("is_slug_taken", { p_slug: slug }).then(function(rres){
+          if(!rres || rres.error){ finish(false, null, false); return; }
+          finish(rres.data === true, null, true);
+        }).catch(function(){ finish(false, null, false); });
+      } catch(e){ finish(false, null, false); }
+    };
+    try {
+      Sb.client.from("profiles").select("id, owner_id, data").eq("slug", slug).limit(5)
+        .then(function(res){
+          if(!res || res.error || !Array.isArray(res.data)){ finish(false, null, false); return; }
+          var mine = null;
+          var taken = false;
+          var found = false;
+          res.data.forEach(function(r){
+            if(!r) return;
+            found = true;
+            if(String(r.owner_id || "") !== String(user.id)){ taken = true; return; }
+            var key = (r.data && typeof r.data.profileKey === "string") ? r.data.profileKey : "";
+            if(key && key !== String(entryId || "")){ taken = true; return; }
+            if(!mine) mine = r;
+          });
+          if(taken){ finish(true, null, true); return; }
+          if(found){ finish(false, mine, true); return; }
+          /* SELECT で1行も見当たらない場合でも、他人の非公開
+             行が RLS で隠れている可能性があるので RPC で
+             存在だけを確認する。 */
+          rpcCheck();
+        })
+        .catch(function(){ finish(false, null, false); });
+    } catch(e){ finish(false, null, false); }
+  }
+  /* DBの一意制約エラーかどうか（slug の重複で insert/update
+     が弾かれたケースの判定）。 */
+  function sbIsSlugUniqueError(err){
+    if(!err) return false;
+    if(String(err.code || "") === "23505") return true;
+    var msg = String(err.message || "") + " " + String(err.details || "") + " " + String(err.hint || "");
+    return /duplicate key|unique constraint|profiles_slug/i.test(msg);
+  }
+  /* 重複の目印（data.slugConflict）を端末内エントリへ
+     書き込む／消す。目印がある間は、再読み込み後もそのIDを
+     「確定したID」として扱わない（shareLinkState と
+     lockedSlugForEntry が参照する）。slug が null のときは
+     目印を消す。 */
+  function persistSlugConflict(entryId, slug){
+    try {
+      var arr = readProfiles();
+      var changed = false;
+      arr.forEach(function(en){
+        if(!en || String(en.id) !== String(entryId) || !en.data) return;
+        if(slug){
+          if(en.data.slugConflict !== slug){ en.data.slugConflict = slug; changed = true; }
+        } else if(en.data.slugConflict){
+          delete en.data.slugConflict;
+          changed = true;
+        }
+      });
+      if(changed) writeProfiles(arr);
+    } catch(e){}
+  }
+  /* サーバー側で slug の重複が確定したときに呼ぶ。記録して
+     おくことで共有欄は「保存済み」扱いをやめ（shareLinkState
+     が参照）、編集中のプロフィールであれば、その場でID欄に
+     エラーを出し、ロックされていたID欄を直せるよう解除して
+     共有欄を描き直す。 */
+  function markSlugConflict(entryId, slug){
+    if(!entryId || !slug) return;
+    sbSlugConflictByEntry[String(entryId)] = slug;
+    persistSlugConflict(entryId, slug);
+    if(typeof currentEditingId !== "string" || String(currentEditingId) !== String(entryId)) return;
+    var wrap = $("profileSlugWrap");
+    if(wrap) wrap.classList.add("invalid");
+    var errBox = $("profileSlugError");
+    if(errBox){ errBox.textContent = "このプロフィールIDは既に使われています。別のIDに変えてください。"; errBox.hidden = false; }
+    if(typeof slugLockValue === "string" && slugLockValue === slug){
+      slugLockValue = "";
+      try { syncSlugLockUI(); } catch(e){}
+    }
+    try { renderPreview(); } catch(e){}
+    try { if(typeof renderSharePage === "function") renderSharePage(); } catch(e){}
+    try { syncShareBoxes(); } catch(e){}
+  }
+  /* 重複の記録を解除する。slug を省略したら、そのエントリの
+     記録をすべて解除する（サーバー保存が成功したとき）。
+     端末内エントリの目印もあわせて消す。 */
+  function clearSlugConflict(entryId, slug){
+    if(!entryId) return;
+    var key = String(entryId);
+    if(!slug || sbSlugConflictByEntry[key] === slug){
+      delete sbSlugConflictByEntry[key];
+      persistSlugConflict(entryId, null);
+    }
+  }
   function sbSaveProfile(entry){
     try {
       if(!Sb.available() || !entry) return;
@@ -7054,9 +7208,17 @@
       var finishSave = function(saveRes){
         /* 保存の成否で画面は止めない（端末内保存が正）。
            サーバー保存できたら、公開／限定公開のプロフィール
-           では共有カード用の布教シート画像も生成しておく。 */
+           では共有カード用の布教シート画像も生成しておく。
+           ただし slug の一意制約エラーは握りつぶさない: 事前
+           チェックをすり抜けた重複（他人の非公開行など）が
+           ここで初めて分かるケースがあるため、案内を出して
+           「保存済み」扱いを取り消す（共有URLも出さない）。 */
         if(saveRes && !saveRes.error){
+          clearSlugConflict(entry.id);
           try { sbGenerateSheetCard(entry, d, slug, user, row.visibility); } catch(e){}
+        } else if(saveRes && saveRes.error && sbIsSlugUniqueError(saveRes.error)){
+          if(typeof toast === "function") toast("このプロフィールIDは既に使われています。別のIDに変えてください。", 5000);
+          markSlugConflict(entry.id, slug);
         }
       };
       var insertRow = function(){
@@ -7111,49 +7273,46 @@
          する。ID は一度決めたら変更不可なので、profileKey が
          一致する既存行があれば、その行の slug を正として保持
          し、別 slug への付け替えは行わない。 */
-      Sb.client.from("profiles").select("id, owner_id, data").eq("slug", slug).limit(5)
-        .then(function(res){
-          if(!res || res.error || !Array.isArray(res.data)){ legacySave(); return; }
-          var mine = null;
-          var taken = false;
-          res.data.forEach(function(r){
-            if(!r) return;
-            if(String(r.owner_id || "") !== String(user.id)){ taken = true; return; }
-            var key = (r.data && typeof r.data.profileKey === "string") ? r.data.profileKey : "";
-            if(key && entry.id && key !== String(entry.id)){ taken = true; return; }
-            if(!mine) mine = r;
-          });
-          if(taken){
-            if(typeof toast === "function") toast("このプロフィールIDは既に使われています。別のIDに変えてください。", 5000);
-            return;
-          }
-          if(mine){ updateRow(mine.id); return; }
-          if(entry.id){
-            Sb.client.from("profiles").select("id, slug, data").eq("owner_id", user.id).limit(100)
-              .then(function(res2){
-                var prev = null;
-                if(res2 && !res2.error && Array.isArray(res2.data)){
-                  res2.data.forEach(function(r){
-                    if(!prev && r && r.data && String(r.data.profileKey || "") === String(entry.id)) prev = r;
-                  });
+      sbCheckSlugTaken(slug, entry.id, function(check){
+        /* 判定材料が揃わなかった（通信エラー／RPC未導入で
+           SELECT も失敗）場合は、従来の保存経路に任せる。
+           その経路でも slug が重複していれば insert/update の
+           一意制約エラーとして finishSave が拾う。 */
+        if(!check.known){ legacySave(); return; }
+        if(check.taken){
+          if(typeof toast === "function") toast("このプロフィールIDは既に使われています。別のIDに変えてください。", 5000);
+          /* 端末内保存は済んでいるが、このIDは自分のものと
+             して確定していない。共有欄の「保存済み」扱いを
+             取り消す（URLは相手のプロフィールを指す）。 */
+          markSlugConflict(entry.id, slug);
+          return;
+        }
+        if(check.mine){ updateRow(check.mine.id); return; }
+        if(entry.id){
+          Sb.client.from("profiles").select("id, slug, data").eq("owner_id", user.id).limit(100)
+            .then(function(res2){
+              var prev = null;
+              if(res2 && !res2.error && Array.isArray(res2.data)){
+                res2.data.forEach(function(r){
+                  if(!prev && r && r.data && String(r.data.profileKey || "") === String(entry.id)) prev = r;
+                });
+              }
+              if(prev){
+                /* IDは変更不可: 既存行の slug を保持する
+                   （万一データ側の slug が変わっていても、
+                   サーバー上の行は元の slug のまま更新する）。 */
+                if(prev.slug && prev.slug !== slug){
+                  slug = prev.slug;
+                  row.slug = prev.slug;
+                  d.profileSlug = prev.slug;
                 }
-                if(prev){
-                  /* IDは変更不可: 既存行の slug を保持する
-                     （万一データ側の slug が変わっていても、
-                     サーバー上の行は元の slug のまま更新する）。 */
-                  if(prev.slug && prev.slug !== slug){
-                    slug = prev.slug;
-                    row.slug = prev.slug;
-                    d.profileSlug = prev.slug;
-                  }
-                  updateRow(prev.id);
-                }
-                else insertRow();
-              })
-              .catch(function(){ insertRow(); });
-          } else insertRow();
-        })
-        .catch(function(){ legacySave(); });
+                updateRow(prev.id);
+              }
+              else insertRow();
+            })
+            .catch(function(){ insertRow(); });
+        } else insertRow();
+      });
       };
       /* 画像を Storage へ移してから保存する。置き換えたURLは
          端末内の保存データにも反映する。変換処理で問題が起きても
@@ -11086,11 +11245,19 @@
     profileSlugEl.addEventListener("input", function(){
       state.profileSlug = normalizeProfileSlug(profileSlugEl.value);
       validateProfileSlugField(false);
+      /* サーバー重複で未確定になっていたIDから別の値に変え
+         たら、重複の記録を解除する（共有欄の判定も戻る）。 */
+      if(typeof currentEditingId === "string" && currentEditingId
+         && sbSlugConflictByEntry[String(currentEditingId)]
+         && sbSlugConflictByEntry[String(currentEditingId)] !== state.profileSlug){
+        clearSlugConflict(currentEditingId, sbSlugConflictByEntry[String(currentEditingId)]);
+      }
       scheduleSaveProfile();
       /* IDの確定・変更が共有表示（プロフィールのプレビューと
          シートの共有ステップ）にもすぐ反映されるようにする。 */
       try { renderPreview(); } catch(e){}
       try { if(typeof renderSharePage === "function") renderSharePage(); } catch(e){}
+      try { syncShareBoxes(); } catch(e){}
     });
     profileSlugEl.addEventListener("blur", function(){
       var check = validateProfileSlugField(false);
@@ -11099,31 +11266,23 @@
   }
   /* フォーカスが外れたタイミングで、サーバー側（他のユーザー
      のプロフィール／自分の別のプロフィール）の使用状況も
-     確認する。通信できない環境では何もしない（保存時の
-     sbSaveProfile 側の確認が本命）。 */
+     確認する。確認は sbCheckSlugTaken に任せる（SELECT で
+     見える範囲＋、見えない他人の非公開行は RPC で存在確認。
+     RPC が無い環境では SELECT の結果だけで判定する）。
+     通信できない環境では何もしない（保存時の sbSaveProfile
+     側の確認が本命）。 */
   function checkProfileSlugRemote(slug){
     try {
       if(!slug || typeof Sb === "undefined" || !Sb.available()) return;
       var user = Auth.currentUser();
       if(!user || !user._sb || !user.id) return;
-      Sb.client.from("profiles").select("id, owner_id, data").eq("slug", slug).limit(5)
-        .then(function(res){
-          if(!res || res.error || !Array.isArray(res.data)) return;
-          var taken = false;
-          res.data.forEach(function(r){
-            if(!r || taken) return;
-            if(String(r.owner_id || "") !== String(user.id)){ taken = true; return; }
-            var key = (r.data && typeof r.data.profileKey === "string") ? r.data.profileKey : "";
-            if(key && currentEditingId && key !== String(currentEditingId)) taken = true;
-          });
-          if(taken){
-            var wrap = $("profileSlugWrap");
-            if(wrap) wrap.classList.add("invalid");
-            var errBox = $("profileSlugError");
-            if(errBox){ errBox.textContent = "このプロフィールIDは既に使われています。別のIDに変えてください。"; errBox.hidden = false; }
-          }
-        })
-        .catch(function(){});
+      sbCheckSlugTaken(slug, (typeof currentEditingId !== "undefined") ? currentEditingId : null, function(check){
+        if(!check.taken) return;
+        var wrap = $("profileSlugWrap");
+        if(wrap) wrap.classList.add("invalid");
+        var errBox = $("profileSlugError");
+        if(errBox){ errBox.textContent = "このプロフィールIDは既に使われています。別のIDに変えてください。"; errBox.hidden = false; }
+      });
     } catch(e){}
   }
   /* ---------- visibility (公開設定) change handlers ----------
