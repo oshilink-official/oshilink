@@ -1299,8 +1299,12 @@
             </div>
           </div>
           <div class="field">
-            <span class="flabel">無料カラー</span>
+            <span class="flabel">カラー</span>
             <div class="sp-swatches" id="pfSwatches"></div>
+          </div>
+          <div class="field">
+            <span class="flabel">パステルカラー</span>
+            <div class="sp-swatches" id="pfPastelSwatches"></div>
           </div>
           <div class="field">
             <span class="flabel">好きな色から選ぶ<span class="sp-paid-badge">有料</span></span>
@@ -1654,8 +1658,12 @@
     <h2><span class="step" id="spStepColor">STEP 3</span>サムネイルの色を選ぶ</h2>
     <p class="sub">選んだ色は、名前の帯・枠・チェック柄などに反映されます。シンプルでは背景が選んだ色の淡い色に、ダークカラーでは背景も同じ色系統の深い色になります。推しプロフィールの色とは別に選べます。</p>
     <div class="field">
-      <span class="flabel">無料カラー</span>
+      <span class="flabel">カラー</span>
       <div class="sp-swatches" id="spSwatches"></div>
+    </div>
+    <div class="field">
+      <span class="flabel">パステルカラー</span>
+      <div class="sp-swatches" id="spPastelSwatches"></div>
     </div>
     <div class="field">
       <span class="flabel">好きな色から選ぶ<span class="sp-paid-badge">有料</span></span>
@@ -4165,13 +4173,18 @@
   function buildPfSwatches(){
     var html = "";
     THUMB_FREE_COLORS.forEach(function(col){
-      html += '<button type="button" class="sp-swatch" data-pf-color="' + col + '" style="background:' + col + '" aria-pressed="false" aria-label="無料カラー ' + col + '"></button>';
+      html += '<button type="button" class="sp-swatch" data-pf-color="' + col + '" style="background:' + col + '" aria-pressed="false" aria-label="カラー ' + col + '"></button>';
     });
     $("pfSwatches").innerHTML = html;
+    var pastel = "";
+    THUMB_PASTEL_COLORS.forEach(function(col){
+      pastel += '<button type="button" class="sp-swatch" data-pf-color="' + col + '" style="background:' + col + '" aria-pressed="false" aria-label="パステルカラー ' + col + '"></button>';
+    });
+    $("pfPastelSwatches").innerHTML = pastel;
   }
   function renderDesignSetting(){
     if(!$("pfSwatches")) return;
-    document.querySelectorAll("#pfSwatches .sp-swatch").forEach(function(b){
+    document.querySelectorAll("#pfSwatches .sp-swatch, #pfPastelSwatches .sp-swatch").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-pf-color").toLowerCase() === state.designColor.toLowerCase()));
     });
     if(document.activeElement !== $("pfColorPick")) $("pfColorPick").value = state.designColor;
@@ -4653,6 +4666,11 @@
     if(!b) return;
     pickPfColor(b.getAttribute("data-pf-color"));
   });
+  $("pfPastelSwatches").addEventListener("click", function(e){
+    var b = e.target.closest("[data-pf-color]");
+    if(!b) return;
+    pickPfColor(b.getAttribute("data-pf-color"));
+  });
   $("pfColorPick").addEventListener("input", function(){ pickPfColor(this.value); });
   $("pfColorText").addEventListener("change", function(){
     var v = this.value.trim();
@@ -4991,6 +5009,9 @@
   }
   /* Free palette for STEP 2 (preset oshi colors). */
   var THUMB_FREE_COLORS = ["#ef6aa5", "#f1002a", "#f0762e", "#e4bf00", "#39a96b", "#4aa8e0", "#4a6fe0", "#864ffe", "#111111", "#ffffff"];
+  /* Pastel palette, shown under its own 「パステルカラー」 heading
+     below the main palette on both editors. */
+  var THUMB_PASTEL_COLORS = ["#efa4c3", "#ff9bb2", "#ffc78c", "#ffda27", "#b1dd8b", "#99e3fd", "#a7c6ff", "#b18cfe"];
   /* Share-page state: chosen design / color, and the manual-entry
      mode. Once the visitor touches the STEP 3 form, the thumbnail is
      built from the form (manual); until then it mirrors the profile
@@ -5031,9 +5052,14 @@
   function buildSpSwatches(){
     var html = "";
     THUMB_FREE_COLORS.forEach(function(col){
-      html += '<button type="button" class="sp-swatch" data-sp-color="' + col + '" style="background:' + col + '" aria-pressed="false" aria-label="無料カラー ' + col + '"></button>';
+      html += '<button type="button" class="sp-swatch" data-sp-color="' + col + '" style="background:' + col + '" aria-pressed="false" aria-label="カラー ' + col + '"></button>';
     });
     $("spSwatches").innerHTML = html;
+    var pastel = "";
+    THUMB_PASTEL_COLORS.forEach(function(col){
+      pastel += '<button type="button" class="sp-swatch" data-sp-color="' + col + '" style="background:' + col + '" aria-pressed="false" aria-label="パステルカラー ' + col + '"></button>';
+    });
+    $("spPastelSwatches").innerHTML = pastel;
   }
   function buildSpOrigin(){
     $("sp-origin").innerHTML = $("f-origin").innerHTML;
@@ -5615,7 +5641,7 @@
     $("spDesignCheckBtn").setAttribute("aria-pressed", String(spState.design === "check"));
     $("spDesignSiteBtn").setAttribute("aria-pressed", String(spState.design === "site"));
     /* STEP 2: reflect the chosen color in the palette / picker. */
-    document.querySelectorAll("#spSwatches .sp-swatch").forEach(function(b){
+    document.querySelectorAll("#spSwatches .sp-swatch, #spPastelSwatches .sp-swatch").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-sp-color").toLowerCase() === spState.color.toLowerCase()));
     });
     if(document.activeElement !== $("spColorPick")) $("spColorPick").value = spState.color;
@@ -10131,6 +10157,14 @@
   });
   /* STEP 2: free palette + color picker */
   $("spSwatches").addEventListener("click", function(e){
+    var b = e.target.closest("[data-sp-color]");
+    if(!b) return;
+    spState.color = b.getAttribute("data-sp-color");
+    spState.colorPicked = true;
+    scheduleSaveShareDraft();
+    renderSharePage();
+  });
+  $("spPastelSwatches").addEventListener("click", function(e){
     var b = e.target.closest("[data-sp-color]");
     if(!b) return;
     spState.color = b.getAttribute("data-sp-color");
