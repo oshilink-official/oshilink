@@ -1930,7 +1930,7 @@
 
 <div class="sub-wrap" id="mypageProfilesView" hidden>
   <div class="ed-top">
-    <button type="button" class="btn-back" data-back-mypage>← もどる</button>
+    <button type="button" class="btn-back" data-back-profiles-list>← もどる</button>
     <h1>推しプロフィールの管理</h1>
   </div>
   <section class="fcard" aria-label="推しプロフィールの管理">
@@ -4386,11 +4386,16 @@
     gaView("top");
   }
   document.querySelectorAll("[data-open-editor]").forEach(function(b){ b.addEventListener("click", openEditor); });
+  /* 管理一覧（mypageProfilesView）の「もどる」の戻り先。
+     トップの「＋ 編集する」から開いたら "home"、マイページから
+     開いたら "mypage"。開いた経路に応じて切り替える。 */
+  var profilesListBackTo = "mypage";
   function openManageList(){
     /* トップの「＋ 編集する」：マイページの管理一覧（推しプロフィールの
        管理）を直接開く。作成フローと同じくログイン必須の導線なので、
-       未ログインなら認証画面へ回し、ログイン完了後に管理一覧を開く。 */
-    requireAuth(function(){ openSubView("mypageProfilesView"); }, "プロフィールの編集");
+       未ログインなら認証画面へ回し、ログイン完了後に管理一覧を開く。
+       この経路では「もどる」でトップへ戻す。 */
+    requireAuth(function(){ profilesListBackTo = "home"; openSubView("mypageProfilesView"); }, "プロフィールの編集");
   }
   document.querySelectorAll("[data-open-manage]").forEach(function(b){ b.addEventListener("click", openManageList); });
   $("btnBack").addEventListener("click", closeEditor);
@@ -9707,6 +9712,8 @@
   var MYPAGE_SECTION_VIEWS = { profiles:"mypageProfilesView", favs:"mypageFavsView" };
   function openMypageSection(key){
     var vid = MYPAGE_SECTION_VIEWS[key];
+    /* マイページ経由で管理一覧を開いたら「もどる」はマイページへ。 */
+    if(key === "profiles") profilesListBackTo = "mypage";
     if(vid) openSubView(vid);
   }
   function openSubView(id){
@@ -9765,6 +9772,14 @@
   });
   document.querySelectorAll("[data-back-mypage]").forEach(function(b){
     b.addEventListener("click", function(){ openSubView("mypageView"); });
+  });
+  /* 管理一覧の「もどる」は開いた経路に応じて戻り先を変える：
+     トップの「＋ 編集する」から来たらトップへ、それ以外はマイページへ。 */
+  document.querySelectorAll("[data-back-profiles-list]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(profilesListBackTo === "home") showHomeView();
+      else openSubView("mypageView");
+    });
   });
   function handleMypageClick(e){
     var nav = e.target.closest("[data-mp-nav]");
