@@ -886,6 +886,7 @@
   .share-btn.primary-share{background:var(--grad); color:#330a20; border-color:transparent}
   .share-url{margin:0 0 10px; border:1px solid var(--border-soft); background:var(--surface-3); border-radius:11px; padding:9px 11px; font-size:12px; color:var(--dim); overflow-wrap:anywhere; line-height:1.55}
   .share-url b{display:block; font-size:11px; color:var(--pink); letter-spacing:.06em; margin-bottom:2px}
+  .share-nourl{margin:0 0 10px; border:1px dashed var(--border-soft); background:var(--surface-3); border-radius:11px; padding:9px 11px; font-size:12px; color:var(--dim); line-height:1.65}
   .share-note{margin:10px 0 0; font-size:11.5px; color:var(--faint); line-height:1.65}
   .share-tagline{margin:8px 0 0; font-size:12px; font-weight:900; color:var(--pink)}
   /* ===== share page: link thumbnail (OGP) examples =====
@@ -3658,13 +3659,15 @@
   /* 共有用URL: そのプロフィールに slug（プロフィールID）が
      ある場合は SHARE_URL_BASE + "?u=" + slug の形にする
      （公開プロフィールページがその slug で開く）。slug が
-     無い場合は SHARE_URL_BASE のみを返す。第2引数
-     slugOverride を渡したときはその slug だけを使う（他人
-     の公開プロフィールを表示中など）。省略したときは、自分
-     のプロフィール向けに編集中プロフィール自身のID
-     （ownProfileSlug）から自動で補う。すべての共有経路
-     （コピー・X・LINE・QR）はこの関数を通るので、URLの形
-     はここで一元管理する。 */
+     無い場合は "" を返す（トップページのURLをその推しの
+     URLであるかのように見せない。呼び出し側は URL が空
+     なら URL 欄や URL 共有ボタンを出さず、ID設定を促す
+     案内に切り替える）。第2引数 slugOverride を渡したとき
+     はその slug だけを使う（他人 の公開プロフィールを
+     表示中など）。省略したときは、自分のプロフィール向け
+     に編集中プロフィール自身のID（ownProfileSlug）から
+     自動で補う。すべての共有経路（コピー・X・LINE・QR）
+     はこの関数を通るので、URLの形はここで一元管理する。 */
   function getShareUrl(nameOverride, slugOverride){
     if(!hasShareUrl()) return "";
     var base = String(SHARE_URL_BASE).trim();
@@ -3681,7 +3684,7 @@
       var sep = base.indexOf("?") >= 0 ? "&" : "?";
       return base + sep + "u=" + encodeURIComponent(slug);
     }
-    return base;
+    return "";
   }
   /* ---------- 共有リンクのカード（OGP） ----------
      静的サイトのままでは、X等のクローラに「その人の布教シート」
@@ -4041,16 +4044,19 @@
        preview that an added SNS link was picked up. */
     if(snsItems) html += secHead(IC.other, "推しの公式SNS・外部リンク") + '<div class="pv-snslist">' + snsItems + '</div></div>';
 
-    /* share */
+    /* share: シート側の共有ステップと同じ基準で、この
+       プロフィール自身のIDが確定している場合だけ URL と
+       共有ボタンを出す。未確定の間は案内だけを表示する。 */
     var sUrl = getShareUrl(name);
     html += '<div class="share-box"><h3>このページをシェア</h3>'
       + (sUrl ? '<p class="share-url"><b>推しプロフィールのURL</b>' + esc(sUrl) + '</p>' : '')
+      + (sUrl ? '' : '<p class="share-nourl">プロフィールIDを設定すると、この推し専用のURLが発行されます。</p>')
       + '<div class="share-row">'
       + (sUrl ? '<button type="button" class="share-btn" data-share="copy">' + IC.copy + 'URLをコピー</button>' : '')
       + (sUrl ? '<button type="button" class="share-btn" data-share="qr">' + IC.qr + 'QRコード</button>' : '')
-      + '<button type="button" class="share-btn" data-share="x">' + IC.x + 'Xでポスト</button>'
-      + '<button type="button" class="share-btn" data-share="line">' + IC.line + 'LINEで送る</button>'
-      + '<button type="button" class="share-btn wide" data-share="other">' + IC.share + 'その他のアプリで共有</button>'
+      + (sUrl ? '<button type="button" class="share-btn" data-share="x">' + IC.x + 'Xでポスト</button>' : '')
+      + (sUrl ? '<button type="button" class="share-btn" data-share="line">' + IC.line + 'LINEで送る</button>' : '')
+      + (sUrl ? '<button type="button" class="share-btn wide" data-share="other">' + IC.share + 'その他のアプリで共有</button>' : '')
       + '</div>'
       + '<p class="share-tagline">' + SITE_HASHTAG + '</p>'
       + '<p class="share-note">共有先のSNSやアプリの仕様により、プレビューの表示内容が異なる場合があります。</p>'
@@ -5545,6 +5551,14 @@
     var d = getSpData();
     var name = spCurrentName();
     var url = getShareUrl(name);
+    /* 単体シート画面で、推しプロフィールが選ばれていない
+       （未選択・手入力）間は、そのシート専用のURLは存在
+       しないので URL を出さない（編集中プロフィールの
+       URLが紛れ込むのも防ぐ）。 */
+    if(typeof sheetMountMode !== "undefined" && sheetMountMode === "standalone"){
+      var picked = (typeof spState.oshiId === "string" && spState.oshiId && spState.oshiId !== "__manual" && spState.oshiId !== "__current");
+      if(!picked) url = "";
+    }
     $("shareSampleNote").innerHTML = "";
     /* STEP 1: all three design choices preview the current content / color. */
     var simpleData = Object.assign({}, d, { design:"simple" });
@@ -5572,11 +5586,19 @@
     if(spBig) spBig.innerHTML = ogThumbHtml(Object.assign({}, d, { namePlaceholder:"名前を入力してください" }));
     var bp = String($("sp-birth").value || "").split("-");
     $("spZodiacOut").textContent = (bp.length === 3 && +bp[1] && +bp[2]) ? zodiacOf(+bp[1], +bp[2]) : "―";
-    /* STEP 4: share actions (URL-dependent buttons stay hidden until
-       an absolute public URL is configured). */
-    $("spUrlBox").innerHTML = url ? '<p class="share-url"><b>推しプロフィールのURL</b>' + esc(url) + '</p>' : "";
+    /* STEP 4: share actions. URL はプロフィール自身のIDが
+       確定している場合だけ出す。未確定の間は URL 欄と
+       URL共有ボタン（コピー・QR・X・LINE・その他）を
+       すべて隠し、IDを設定すれば専用URLが発行される旨の
+       案内に切り替える（画像を保存だけは常に出す）。 */
+    $("spUrlBox").innerHTML = url
+      ? '<p class="share-url"><b>推しプロフィールのURL</b>' + esc(url) + '</p>'
+      : '<p class="share-nourl">プロフィールIDを設定すると、この推し専用のURLが発行されます。IDは「推しプロフィールを作成」タブのプロフィールID欄で設定できます。</p>';
     $("spShareCopyBig").hidden = !url;
     $("spShareQr").hidden = !url;
+    $("spShareX").hidden = !url;
+    $("spShareLine").hidden = !url;
+    $("spShareOther").hidden = !url;
     $("spShareQr").innerHTML = IC.qr + "QRコード";
     $("spShareSaveImg").innerHTML = IC.download + "画像を保存";
     $("spShareX").innerHTML = IC.x + "Xでポスト";
@@ -6530,7 +6552,11 @@
      サーバー由来エントリのID（"sb-<slug>"）→ 移行措置として
      アカウントの登録ID（data.userId / ログイン中ユーザーの
      userId）。既存プロフィールは profileSlug を持たないので
-     登録IDにフォールバックし、従来のURLのまま開ける。 */
+     登録IDにフォールバックし、従来のURLのまま開ける。
+     ※このフォールバックはサーバー保存・削除・照合のため
+     のもの。共有URLの生成（ownProfileSlug / getShareUrl /
+     spShareUrl）では使わない（そちらはプロフィール自身の
+     IDだけを使う）。 */
   function normalizeProfileSlug(v){
     return String(v || "").trim().replace(/^@+/, "").toLowerCase();
   }
@@ -6624,22 +6650,36 @@
     }
     return check;
   }
-  /* 編集中プロフィールの共有用 slug。プロフィール自身のIDを
-     最優先し、未保存の間は入力欄の値、それも無ければ移行
-     措置としてアカウントの登録IDを使う。 */
+  /* 編集中プロフィールの共有用 slug。共有・公開系のURLは
+     「そのプロフィール自身のID」だけで組み立てる：
+     保存済みの profileSlug、サーバー由来エントリのID
+     （"sb-<slug>" の slug 部分＝そのプロフィールの
+     サーバー上のID）、またはプロフィールID入力欄に入った
+     有効な値のいずれか。アカウントの登録ID（userId）で
+     代用する移行フォールバックは使わない（登録IDは別の
+     プロフィールを指すことがあり、ID未設定のプロフィール
+     の共有URLとして出すと無関係なページに飛んでしまう）。
+     そのため sbSlugForEntry（登録IDフォールバックを含む、
+     サーバー保存・照合用の関数）はここでは使わない。
+     どれも無ければ "" を返し、呼び出し側は URL を出さず
+     ID設定の案内を表示する。 */
   function ownProfileSlug(){
     try {
       if(typeof currentEditingId === "string" && currentEditingId && typeof getProfileEntry === "function"){
         var en = getProfileEntry(currentEditingId);
-        if(en){ var s = sbSlugForEntry(en); if(s) return s; }
+        if(en){
+          var d = en.data || {};
+          var own = (typeof d.profileSlug === "string") ? normalizeProfileSlug(d.profileSlug) : "";
+          if(own && validProfileSlug(own)) return own;
+          if(String(en.id || "").indexOf("sb-") === 0) return String(en.id).slice(3);
+        }
       }
     } catch(e){}
     var el = $("f-profile-slug");
-    if(el && String(el.value || "").trim()) return normalizeProfileSlug(el.value);
-    try {
-      var u = (typeof Auth !== "undefined" && Auth && typeof Auth.currentUser === "function") ? Auth.currentUser() : null;
-      if(u && u.userId) return normalizeProfileSlug(u.userId);
-    } catch(e){}
+    if(el){
+      var v = normalizeProfileSlug(el.value);
+      if(v && validProfileSlug(v)) return v;
+    }
     if(typeof currentEditingId === "string" && currentEditingId.indexOf("sb-") === 0) return currentEditingId.slice(3);
     return "";
   }
@@ -10663,6 +10703,10 @@
       state.profileSlug = normalizeProfileSlug(profileSlugEl.value);
       validateProfileSlugField(false);
       scheduleSaveProfile();
+      /* IDの確定・変更が共有表示（プロフィールのプレビューと
+         シートの共有ステップ）にもすぐ反映されるようにする。 */
+      try { renderPreview(); } catch(e){}
+      try { if(typeof renderSharePage === "function") renderSharePage(); } catch(e){}
     });
     profileSlugEl.addEventListener("blur", function(){
       var check = validateProfileSlugField(false);
