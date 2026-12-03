@@ -5731,6 +5731,11 @@
       var cp = $("spColorPick"); if(cp) cp.value = spState.color;
       var ct = $("spColorText"); if(ct) ct.value = spState.color;
     }
+    /* この人のシート下書き（自動保存）があれば、保存済みシート
+       や初期状態より新しい作業中データとして最後に復元する。
+       下書きは正式保存の内容を上書きしない（下書き自体が
+       別キーにあり、ここでは読み込むだけ）。 */
+    if(typeof applyShareDraftData === "function") applyShareDraftData(getShareDraft({ kind:"profile", id: profileId }));
     return true;
   }
   function selectOshi(sel){
@@ -5741,6 +5746,10 @@
       resetShareToBlank();
       spState.oshiId = "__manual";
       currentEditingId = null;
+      /* 手入力シートの下書き（自動保存）があれば復元する。
+         単体画面を開いた直後の未選択状態は従来どおり空白で、
+         復元されるのは手入力を明示的に選んだ時だけ。 */
+      if(typeof applyShareDraftData === "function") applyShareDraftData(getShareDraft({ kind:"manual", id:null }));
       renderOshiPicker();
       renderSharePage();
       return;
@@ -7701,6 +7710,10 @@
       delete map[id];
       try { window.localStorage.setItem(SHARES_MAP_KEY, JSON.stringify(map)); } catch(e){}
     }
+    /* その人のシート下書き（自動保存）も一緒に消す。復元先の
+       ない下書きを残すと、別プロフィールを開いた時に混ざる
+       恐れはないが、ゴミとして残り続けるため。 */
+    if(typeof removeShareDraft === "function") removeShareDraft("profile", id);
     if(selectedProfileId === id) selectedProfileId = null;
     if(selectedSheetId === id) selectedSheetId = null;
     /* The legacy single-profile key must ALWAYS be re-synced with
@@ -9690,6 +9703,7 @@
      chosen independently and is NOT changed here. */
   function pickSpDesign(design){
     spState.design = design;
+    scheduleSaveShareDraft();
     renderSharePage();
   }
   $("spDesignSimpleBtn").addEventListener("click", function(){ pickSpDesign("simple"); });
@@ -9706,11 +9720,13 @@
     if(!b) return;
     spState.color = b.getAttribute("data-sp-color");
     spState.colorPicked = true;
+    scheduleSaveShareDraft();
     renderSharePage();
   });
   $("spColorPick").addEventListener("input", function(){
     spState.color = this.value;
     spState.colorPicked = true;
+    scheduleSaveShareDraft();
     renderSharePage();
   });
   $("spColorText").addEventListener("change", function(){
@@ -9719,12 +9735,13 @@
       spState.color = ("#" + v.replace(/^#/, "")).toLowerCase();
       spState.colorPicked = true;
     }
+    scheduleSaveShareDraft();
     renderSharePage();
   });
   /* STEP 3: manual entry switches the thumbnail to the form values */
   ["sp-name", "sp-furigana", "sp-birth", "sp-height", "sp-blood", "sp-origin", "sp-points"].forEach(function(id){
-    $(id).addEventListener("input", function(){ spState.manual = true; renderSharePage(); });
-    $(id).addEventListener("change", function(){ spState.manual = true; renderSharePage(); });
+    $(id).addEventListener("input", function(){ spState.manual = true; scheduleSaveShareDraft(); renderSharePage(); });
+    $(id).addEventListener("change", function(){ spState.manual = true; scheduleSaveShareDraft(); renderSharePage(); });
   });
   $("sp-photo").addEventListener("change", function(){
     var f = this.files && this.files[0];
@@ -9741,6 +9758,7 @@
         spState.manual = true;
         syncShareRightsUI();
         updateSpImgThumb();
+        scheduleSaveShareDraft();
         renderSharePage();
       });
       input.value = "";
@@ -9755,6 +9773,7 @@
       spState.manual = true;
       syncShareRightsUI();
       updateSpImgThumb();
+      scheduleSaveShareDraft();
       renderSharePage();
     });
   });
@@ -9766,6 +9785,7 @@
     spState.manual = true;
     $("sp-photo").value = "";
     updateSpImgThumb();
+    scheduleSaveShareDraft();
     renderSharePage();
   });
   /* STEP 4: share actions */
@@ -10507,6 +10527,10 @@
         window.localStorage.setItem(SHARE_STORAGE_KEY, JSON.stringify(slim));
       } catch(e){ /* localStorage unavailable: editing keeps working unsaved */ }
     }
+    /* 正式に保存できたので、このシートの下書き（自動保存）は
+       役目を終えたものとして消す。次に開いた時は保存内容が
+       そのまま初期表示になる。 */
+    clearShareDraft();
     /* Per-person copy, so each profile's sheet keeps its own
        design / color / manual edits in 布教シートの管理.
        Only filed under the profile actually selected in
@@ -10590,6 +10614,111 @@
     /* If the loaded profile has its own saved sheet, it wins. */
     if(currentEditingId) applyShareDataForProfile(currentEditingId);
   }
+  /* ---------- share page draft (work in progress) ----------
+     The sheet side gets the same safety net as the profile
+     editor: every change to the sheet (design / color / photo /
+     STEP 3 form / rights check) is auto-saved as a draft under
+     "oshilink.share.draft.v1" — never into the saved sheet —
+     and restored the next time that same sheet is opened, so a
+     reload mid-edit no longer loses the work. Drafts are kept
+     per target so sheets never mix: one slot per saved profile
+     (keyed by the profile's entry id; the editor's sheet tab
+     and STEP 1 of the standalone page share the same slot) and
+     one slot for the hand-input (manual) sheet. A sheet bound
+     to an unsaved new profile ("__current") has no draft slot —
+     the same rule as new-creation profile drafts, which are
+     never resumed either. Pressing 「保存する」 clears the
+     target's draft (see saveShareNow above); the 公開設定
+     radios keep their save-on-the-spot behaviour, which also
+     goes through saveShareNow, so they clear it too — the
+     visibility value itself is therefore never drafted, it is
+     always saved on the spot as before. */
+  var SHARE_DRAFT_STORAGE_KEY = "oshilink.share.draft.v1";
+  var shareDraftTimer = null;
+  var shareRestoring = false;
+  function shareDraftTarget(){
+    var id = spState.oshiId;
+    if(id === "__manual") return { kind:"manual", id:null };
+    if(typeof id === "string" && id && id !== "__current") return { kind:"profile", id:id };
+    return null;
+  }
+  function readShareDraftStore(){
+    var store = readStoredJson(SHARE_DRAFT_STORAGE_KEY);
+    if(!store || typeof store !== "object") store = {};
+    if(!store.sheets || typeof store.sheets !== "object") store.sheets = {};
+    if(typeof store.manual === "undefined") store.manual = null;
+    store.v = 1;
+    return store;
+  }
+  function writeShareDraftStore(store, target){
+    try { window.localStorage.setItem(SHARE_DRAFT_STORAGE_KEY, JSON.stringify(store)); return; } catch(e){}
+    /* Quota fallback: retry with the just-written entry's photo
+       (a data URL) stripped, mirroring the saved-sheet write. */
+    try {
+      var slim = JSON.parse(JSON.stringify(store));
+      var entry = null;
+      if(target && target.kind === "manual") entry = slim.manual;
+      else if(target) entry = slim.sheets[target.id];
+      if(entry){ entry.img = ""; entry.imgSet = false; }
+      window.localStorage.setItem(SHARE_DRAFT_STORAGE_KEY, JSON.stringify(slim));
+    } catch(e){ /* localStorage unavailable: editing keeps working unsaved */ }
+  }
+  function saveShareDraftNow(){
+    if(shareRestoring) return;
+    clearTimeout(shareDraftTimer);
+    shareDraftTimer = null;
+    /* シートの正式保存と同じく、未ログインでは下書きも書かない
+       （シート画面自体がログイン必須なので通常は到達しない）。 */
+    if(typeof authIsLoggedIn === "function" && !authIsLoggedIn()) return;
+    var target = shareDraftTarget();
+    if(!target) return;
+    var data;
+    try { data = collectShareData(); } catch(e){ return; }
+    if(!data) return;
+    var store = readShareDraftStore();
+    if(target.kind === "manual") store.manual = data;
+    else store.sheets[target.id] = data;
+    writeShareDraftStore(store, target);
+  }
+  function scheduleSaveShareDraft(){
+    if(shareRestoring) return;
+    clearTimeout(shareDraftTimer);
+    shareDraftTimer = setTimeout(saveShareDraftNow, 250);
+  }
+  function removeShareDraft(kind, id){
+    var store = readShareDraftStore();
+    if(kind === "manual"){
+      if(!store.manual) return;
+      store.manual = null;
+    } else {
+      if(!id || !store.sheets[id]) return;
+      delete store.sheets[id];
+    }
+    try { window.localStorage.setItem(SHARE_DRAFT_STORAGE_KEY, JSON.stringify(store)); } catch(e){}
+  }
+  function clearShareDraft(){
+    clearTimeout(shareDraftTimer);
+    shareDraftTimer = null;
+    var target = shareDraftTarget();
+    if(!target) return;
+    removeShareDraft(target.kind, target.id);
+  }
+  function getShareDraft(target){
+    if(!target) return null;
+    var store = readShareDraftStore();
+    var data = target.kind === "manual" ? store.manual : store.sheets[target.id];
+    return (data && typeof data === "object") ? data : null;
+  }
+  function applyShareDraftData(data){
+    if(!data || typeof data !== "object") return false;
+    shareRestoring = true;
+    try { applyShareData(data); } catch(e){}
+    shareRestoring = false;
+    return true;
+  }
+  window.addEventListener("pagehide", function(){
+    if(shareDraftTimer) saveShareDraftNow();
+  });
   /* ---------- image rights consent ----------
      Every image picker (プロフィール画像 / 布教シートの写真 /
      推し活記録の写真 / グッズ画像) carries a 「権利・許可を確認
@@ -10645,7 +10774,7 @@
   var rightsProfileEl = $("rights-profile");
   if(rightsProfileEl) rightsProfileEl.addEventListener("change", function(){ state.profileRights = !!this.checked; syncProfileRightsUI(); scheduleSaveProfile(); });
   var rightsShareEl = $("rights-share");
-  if(rightsShareEl) rightsShareEl.addEventListener("change", function(){ spState.rightsChecked = !!this.checked; syncShareRightsUI(); });
+  if(rightsShareEl) rightsShareEl.addEventListener("change", function(){ spState.rightsChecked = !!this.checked; syncShareRightsUI(); scheduleSaveShareDraft(); });
   syncProfileRightsUI();
   syncShareRightsUI();
   $("btnSaveProfile").addEventListener("click", function(){
