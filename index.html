@@ -719,6 +719,9 @@
   .premium-code-row input{flex:1; min-width:0; height:46px; border:1px solid var(--border); border-radius:999px; padding:0 14px; font-size:15px; background:#fff; color:var(--text)}
   .premium-code-row .btn-save{width:auto; flex:none; min-height:46px; padding:0 18px; font-size:14px}
   .premium-code-msg{margin:8px 0 0; font-size:13px; line-height:1.5; color:#6b3448}
+  .premium-code-view-box{margin:2px 0 14px; padding:14px; border:1px solid var(--border); border-radius:14px; background:var(--surface-3)}
+  .premium-code-view-box label{display:block; font-size:13px; font-weight:700; color:#5b2333; margin-bottom:8px}
+  .premium-code-done{margin:0 0 14px; font-size:14px; font-weight:700; color:#d6336c}
   .premium-code-msg.is-error{color:#c81e4a}
   .premium-store-btn{display:flex; align-items:center; justify-content:center; width:100%; min-height:52px; border-radius:999px; border:1px solid #ff6eb5; background:#fff; color:#d6336c; font-size:16px; font-weight:700; text-decoration:none; margin-bottom:10px}
   /* center the premium info card in the viewport (this modal only;
@@ -1124,6 +1127,7 @@
       <button type="button" class="menu-item" id="menuFavorites">お気に入り<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuMyPage">マイページ<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuLogout" hidden>ログアウト<span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="menu-item" id="menuPremiumCode" hidden>プレミアムプランのコードを入力<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuAdmin" hidden>運営者ページ<span class="arr" aria-hidden="true">›</span></button>
       <div class="menu-sep" aria-hidden="true"></div>
       <button type="button" class="menu-item" id="menuNews">お知らせ<span class="arr" aria-hidden="true">›</span></button>
@@ -1964,6 +1968,15 @@
       <p class="save-feedback" id="acctSaveFeedback" role="status" aria-live="polite" hidden>✓ 保存しました</p>
     </div>
   </section>
+  <section class="fcard mypage-sec" id="mypagePremiumCodeSection" aria-label="プレミアムプランのコード入力" hidden>
+    <button type="button" class="mypage-toggle" id="btnMypagePremiumCode">
+      <span class="mypage-toggle-main">
+        <span class="mypage-toggle-title">プレミアムプランのコード入力</span>
+        <span class="mypage-toggle-desc">STORESで購入したコードを入力すると、プレミアムプランが有効になります。</span>
+      </span>
+      <span class="mypage-toggle-side"><span class="mypage-chevron" aria-hidden="true">›</span></span>
+    </button>
+  </section>
   <section class="fcard mypage-sec" aria-label="推しプロフィールの管理">
     <button type="button" class="mypage-toggle" data-mp-nav="profiles">
       <span class="mypage-toggle-main">
@@ -2667,6 +2680,29 @@
 </div>
 
 <!-- プレミアム案内の共通モーダル。有料機能（カラーピッカー等）に触れた瞬間に showPremiumInfoModal() で開く。今後、曲・動画の追加や有料デザインからも同じモーダルを呼ぶ。幕の色は仮（後で相談して変更する前提） -->
+<div class="sub-wrap" id="premiumCodeView" hidden>
+  <div class="ed-top">
+    <button type="button" class="btn-back" data-back-premium-code>← もどる</button>
+    <h1>プレミアムプランのコード入力</h1>
+  </div>
+  <section class="fcard legal-card" aria-label="プレミアムプランのコード入力">
+    <p class="legal-lead">STORESで「推しLink プレミアムプラン」を購入すると、コードが書かれたファイルが届きます。そのコードをここに入力すると、このアカウントでプレミアムプランが使えるようになります。入力は1回だけです。</p>
+    <div class="premium-code-view-box">
+      <label for="premiumCodePageInput">プレミアムコード</label>
+      <div class="premium-code-row">
+        <input type="text" id="premiumCodePageInput" placeholder="コードを入力" autocomplete="off" autocapitalize="characters" />
+        <button type="button" class="btn-save" id="btnRedeemPremiumCodePage">有効化する</button>
+      </div>
+      <p class="premium-code-msg" id="premiumCodePageMsg" hidden></p>
+    </div>
+    <p class="premium-code-done" id="premiumCodeDoneNote" hidden>✓ プレミアムが有効になりました。好きな色や、曲・動画の無制限追加が使えます。</p>
+    <div class="legal-sec">
+      <h3>まだコードをお持ちでない方</h3>
+      <p>プレミアムプランは買い切り500円で、好きな色が使えるようになり、好きな曲・おすすめ動画が無制限に追加できます。</p>
+      <a class="premium-store-btn" id="premiumCodeStoreBtn" href="" target="_blank" rel="noopener" hidden>STORESで購入する</a>
+    </div>
+  </section>
+</div>
 <div class="modal-bg premium-info-bg" id="premiumInfoModal" role="dialog" aria-modal="true" aria-label="プレミアムプランの機能です">
   <div class="modal premium-info-card">
     <button type="button" class="premium-info-x" data-close-modal aria-label="閉じる">✕</button>
@@ -6794,9 +6830,10 @@
      を立てて制限を解除し、モーダルを閉じて成功トーストを出す。
      失敗時はモーダル内に分かりやすいエラーを表示する。 */
   var redeemBtnWired = false;
-  function redeemPremiumCode(){
-    var input = $("premiumCodeInput");
-    var msg = $("premiumCodeMsg");
+  /* コード有効化の共通処理。入力欄とメッセージ欄を受け取り、
+     成功したら onOk を呼ぶ（モーダル版は閉じる、ページ版は
+     完了表示を出す）。 */
+  function redeemPremiumCodeCore(input, msg, onOk){
     var setMsg = function(text, isError){
       if(!msg) return;
       msg.textContent = text || "";
@@ -6816,9 +6853,7 @@
           sbIsPremium = true;
           if(typeof syncAuthUI === "function") syncAuthUI();
           setMsg("", false);
-          var m = $("premiumInfoModal");
-          if(m) m.classList.remove("open");
-          if(typeof toast === "function") toast("プレミアムが有効になりました");
+          if(onOk) onOk();
         } else {
           setMsg((data && data.error) || "このコードは使えません。コードを確認してください。", true);
         }
@@ -6828,6 +6863,36 @@
     } catch(e){
       setMsg("通信に失敗しました。時間をおいてもう一度お試しください。", true);
     }
+  }
+  function redeemPremiumCode(){
+    redeemPremiumCodeCore($("premiumCodeInput"), $("premiumCodeMsg"), function(){
+      var m = $("premiumInfoModal");
+      if(m) m.classList.remove("open");
+      if(typeof toast === "function") toast("プレミアムが有効になりました");
+    });
+  }
+  function redeemPremiumCodePage(){
+    redeemPremiumCodeCore($("premiumCodePageInput"), $("premiumCodePageMsg"), function(){
+      var n = $("premiumCodeDoneNote");
+      if(n) n.hidden = false;
+      if(typeof toast === "function") toast("プレミアムが有効になりました");
+    });
+  }
+  /* コード入力ページを開く。戻り先は開いた場所で切り替える
+     （メニューからならトップ、マイページからならマイページ）。 */
+  var premiumCodeBackTo = "home";
+  function openPremiumCodeView(from){
+    premiumCodeBackTo = (from === "mypage") ? "mypage" : "home";
+    var storeBtn = $("premiumCodeStoreBtn");
+    if(storeBtn){
+      if(STORES_PREMIUM_URL){ storeBtn.href = STORES_PREMIUM_URL; storeBtn.hidden = false; }
+      else { storeBtn.hidden = true; }
+    }
+    var msg = $("premiumCodePageMsg");
+    if(msg){ msg.textContent = ""; msg.hidden = true; }
+    var done = $("premiumCodeDoneNote");
+    if(done) done.hidden = true;
+    openSubView("premiumCodeView");
   }
   function syncPickerLocks(){
     /* 静的オーバーレイは廃止済み。ロックはドラッグ開始時の
@@ -8097,6 +8162,11 @@
       if($("accountEditPanel")) $("accountEditPanel").hidden = true;
     }
     if($("btnLogoutMypage")) $("btnLogoutMypage").hidden = !loggedIn;
+    /* コード入力への入口（メニュー・マイページ）は、ログイン中
+       かつ未プレミアムのときだけ出す。運営者には出さない。 */
+    var showCodeEntry = loggedIn && !sbIsPremium && !sbIsAdmin;
+    if($("menuPremiumCode")) $("menuPremiumCode").hidden = !showCodeEntry;
+    if($("mypagePremiumCodeSection")) $("mypagePremiumCodeSection").hidden = !showCodeEntry;
     if($("btnLoginMypage")) $("btnLoginMypage").hidden = loggedIn;
     if($("btnEditProfile")) $("btnEditProfile").hidden = !loggedIn;
     /* ログイン状態・運営者判定が変わるたびにピッカーの
@@ -8419,7 +8489,7 @@
 
   var DEFAULT_PAGE_TITLE = document.title;
   function hideSubViews(){
-    ["mypageView", "mypageProfilesView", "mypageFavsView", "searchView", "searchResultsView", "searchProfileView", "publicProfileView", "termsView", "newsView", "faqView", "premiumView", "adsView", "privacyView", "contactView", "tokushoView", "authView", "adminView"].forEach(function(id){
+    ["mypageView", "mypageProfilesView", "mypageFavsView", "searchView", "searchResultsView", "searchProfileView", "publicProfileView", "termsView", "newsView", "faqView", "premiumView", "premiumCodeView", "adsView", "privacyView", "contactView", "tokushoView", "authView", "adminView"].forEach(function(id){
       var el = $(id);
       if(el) el.hidden = true;
     });
@@ -10211,6 +10281,10 @@
   if($("menuNews")) $("menuNews").addEventListener("click", function(){ openSubView("newsView"); });
   if($("menuFaq")) $("menuFaq").addEventListener("click", function(){ openSubView("faqView"); });
   if($("menuPremium")) $("menuPremium").addEventListener("click", function(){ openSubView("premiumView"); });
+  if($("menuPremiumCode")) $("menuPremiumCode").addEventListener("click", function(){ openPremiumCodeView("home"); });
+  if($("btnMypagePremiumCode")) $("btnMypagePremiumCode").addEventListener("click", function(){ openPremiumCodeView("mypage"); });
+  if($("btnRedeemPremiumCodePage")) $("btnRedeemPremiumCodePage").addEventListener("click", redeemPremiumCodePage);
+  if($("premiumCodePageInput")) $("premiumCodePageInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); redeemPremiumCodePage(); } });
   /* menu「お気に入り」: お気に入りの専用画面を直接開く。 */
   function openMyPageFavorites(){
     openSubView("mypageFavsView");
@@ -10231,6 +10305,12 @@
   });
   document.querySelectorAll("[data-back-mypage]").forEach(function(b){
     b.addEventListener("click", function(){ openSubView("mypageView"); });
+  });
+  document.querySelectorAll("[data-back-premium-code]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(premiumCodeBackTo === "mypage") openSubView("mypageView");
+      else showHomeView();
+    });
   });
   /* 管理一覧の「もどる」は開いた経路に応じて戻り先を変える：
      トップの「＋ 編集する」から来たらトップへ、それ以外はマイページへ。 */
