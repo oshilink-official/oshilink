@@ -2356,6 +2356,16 @@
     <h1>プレミアムプランについて</h1>
   </div>
   <section class="fcard legal-card" aria-label="プレミアムプランについて">
+    <div class="premium-code-view-box" id="premiumViewCodeBox">
+      <label for="premiumViewCodeInput">購入済みの方はコードを入力</label>
+      <div class="premium-code-row">
+        <input type="text" id="premiumViewCodeInput" placeholder="コードを入力" autocomplete="off" autocapitalize="characters" />
+        <button type="button" class="btn-save" id="btnRedeemPremiumCodeView">有効化する</button>
+      </div>
+      <p class="premium-code-msg" id="premiumViewCodeMsg" hidden></p>
+    </div>
+    <p class="premium-code-done" id="premiumViewDoneNote" hidden>✓ プレミアムが有効になりました。好きな色や、曲・動画の無制限追加が使えます。</p>
+    <p class="premium-code-done" id="premiumViewActiveNote" hidden>✓ このアカウントはプレミアムプランをご利用中です。</p>
     <p class="legal-lead">プレミアムプランは、推しLinkをもっと自由に楽しむための有料プランです。買い切り500円（税込）で、ずっと使えます。</p>
 
     <div class="premium-price">
@@ -2386,8 +2396,6 @@
       <h3>ご購入について</h3>
       <p>プレミアムプランは買い切り500円（税込）です。STORESで購入するとコードが届きます。サイトでコードを入力すると、このアカウントでプレミアムプランが有効になります。</p>
       <a class="premium-store-btn" id="premiumViewStoreBtn" href="" target="_blank" rel="noopener" hidden>STORESで購入する</a>
-      <p class="premium-code-done" id="premiumViewActiveNote" hidden>✓ このアカウントはプレミアムプランをご利用中です。</p>
-      <button type="button" class="btn-save" id="btnPremiumViewCode" hidden>コードをお持ちの方はこちら（コードを入力する）</button>
       <p>お支払い方法や返金・キャンセルに関する条件などの販売条件は、<button type="button" class="legal-inline-link" data-legal-nav="tokushoView">特定商取引法に基づく表記</button>のページをご覧ください。有料プランの扱いについては、<button type="button" class="legal-inline-link" data-legal-nav="termsView">利用規約</button>の「有料プラン（プレミアムプラン）について」もあわせてご覧ください。</p>
     </div>
   </section>
@@ -2655,29 +2663,6 @@
   </section>
 </div>
 
-<div class="sub-wrap" id="premiumCodeView" hidden>
-  <div class="ed-top">
-    <button type="button" class="btn-back" data-back-premium-code>← もどる</button>
-    <h1>プレミアムプランのコード入力</h1>
-  </div>
-  <section class="fcard legal-card" aria-label="プレミアムプランのコード入力">
-    <p class="legal-lead">STORESで「推しLink プレミアムプラン」を購入すると、コードが書かれたファイルが届きます。そのコードをここに入力すると、このアカウントでプレミアムプランが使えるようになります。入力は1回だけです。</p>
-    <div class="premium-code-view-box">
-      <label for="premiumCodePageInput">プレミアムコード</label>
-      <div class="premium-code-row">
-        <input type="text" id="premiumCodePageInput" placeholder="コードを入力" autocomplete="off" autocapitalize="characters" />
-        <button type="button" class="btn-save" id="btnRedeemPremiumCodePage">有効化する</button>
-      </div>
-      <p class="premium-code-msg" id="premiumCodePageMsg" hidden></p>
-    </div>
-    <p class="premium-code-done" id="premiumCodeDoneNote" hidden>✓ プレミアムが有効になりました。好きな色や、曲・動画の無制限追加が使えます。</p>
-    <div class="legal-sec">
-      <h3>まだコードをお持ちでない方</h3>
-      <p>プレミアムプランは買い切り500円で、好きな色が使えるようになり、好きな曲・おすすめ動画が無制限に追加できます。</p>
-      <a class="premium-store-btn" id="premiumCodeStoreBtn" href="" target="_blank" rel="noopener" hidden>STORESで購入する</a>
-    </div>
-  </section>
-</div>
 <footer class="site-foot">
   <nav class="foot-nav" aria-label="サイト情報">
     <button type="button" class="foot-link" data-legal-nav="adsView">広告について</button>
@@ -6872,33 +6857,22 @@
       if(typeof toast === "function") toast("プレミアムが有効になりました");
     });
   }
-  function redeemPremiumCodePage(){
-    redeemPremiumCodeCore($("premiumCodePageInput"), $("premiumCodePageMsg"), function(){
-      var n = $("premiumCodeDoneNote");
+  var premiumViewJustRedeemed = false;
+  function redeemPremiumCodeView(){
+    redeemPremiumCodeCore($("premiumViewCodeInput"), $("premiumViewCodeMsg"), function(){
+      var n = $("premiumViewDoneNote");
       if(n) n.hidden = false;
+      premiumViewJustRedeemed = true;
+      syncPremiumView();
       if(typeof toast === "function") toast("プレミアムが有効になりました");
     });
   }
-  /* コード入力ページを開く。戻り先は開いた場所で切り替える
-     （メニューからならトップ、マイページからならマイページ）。 */
-  var premiumCodeBackTo = "home";
-  function openPremiumCodeView(from){
-    premiumCodeBackTo = (from === "mypage") ? "mypage" : "home";
-    var storeBtn = $("premiumCodeStoreBtn");
-    if(storeBtn){
-      if(STORES_PREMIUM_URL){ storeBtn.href = STORES_PREMIUM_URL; storeBtn.hidden = false; }
-      else { storeBtn.hidden = true; }
-    }
-    var msg = $("premiumCodePageMsg");
-    if(msg){ msg.textContent = ""; msg.hidden = true; }
-    var done = $("premiumCodeDoneNote");
-    if(done) done.hidden = true;
-    openSubView("premiumCodeView");
-  }
-  /* プレミアムプランについてのページを開くたびに、購入ボタン・
-     利用中表示・コード入力ボタンの出し分けを最新状態に合わせる。 */
+  /* プレミアムプランについてのページを開くたびに、コード入力欄・
+     購入ボタン・利用中表示の出し分けを最新状態に合わせる。 */
   function syncPremiumView(){
     var isP = pickerUnlocked();
+    var box = $("premiumViewCodeBox");
+    if(box) box.hidden = isP;
     var storeBtn = $("premiumViewStoreBtn");
     if(storeBtn){
       if(STORES_PREMIUM_URL && !isP){ storeBtn.href = STORES_PREMIUM_URL; storeBtn.hidden = false; }
@@ -6906,8 +6880,9 @@
     }
     var note = $("premiumViewActiveNote");
     if(note) note.hidden = !isP;
-    var codeBtn = $("btnPremiumViewCode");
-    if(codeBtn) codeBtn.hidden = isP || !Auth.isLoggedIn();
+    var done = $("premiumViewDoneNote");
+    if(done && !premiumViewJustRedeemed) done.hidden = true;
+    premiumViewJustRedeemed = false;
   }
   function syncPickerLocks(){
     /* 静的オーバーレイは廃止済み。ロックはドラッグ開始時の
@@ -8504,7 +8479,7 @@
 
   var DEFAULT_PAGE_TITLE = document.title;
   function hideSubViews(){
-    ["mypageView", "mypageProfilesView", "mypageFavsView", "searchView", "searchResultsView", "searchProfileView", "publicProfileView", "termsView", "newsView", "faqView", "premiumView", "premiumCodeView", "adsView", "privacyView", "contactView", "tokushoView", "authView", "adminView"].forEach(function(id){
+    ["mypageView", "mypageProfilesView", "mypageFavsView", "searchView", "searchResultsView", "searchProfileView", "publicProfileView", "termsView", "newsView", "faqView", "premiumView", "adsView", "privacyView", "contactView", "tokushoView", "authView", "adminView"].forEach(function(id){
       var el = $(id);
       if(el) el.hidden = true;
     });
@@ -10298,10 +10273,10 @@
   if($("menuFaq")) $("menuFaq").addEventListener("click", function(){ openSubView("faqView"); });
   if($("menuPremium")) $("menuPremium").addEventListener("click", function(){ openSubView("premiumView"); });
   if($("menuPremiumPlan")) $("menuPremiumPlan").addEventListener("click", function(){ openSubView("premiumView"); });
-  if($("btnPremiumViewCode")) $("btnPremiumViewCode").addEventListener("click", function(){ openPremiumCodeView("home"); });
+  if($("btnRedeemPremiumCodeView")) $("btnRedeemPremiumCodeView").addEventListener("click", redeemPremiumCodeView);
+  if($("premiumViewCodeInput")) $("premiumViewCodeInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); redeemPremiumCodeView(); } });
   if($("btnMypagePremiumPlan")) $("btnMypagePremiumPlan").addEventListener("click", function(){ openSubView("premiumView"); });
-  if($("btnRedeemPremiumCodePage")) $("btnRedeemPremiumCodePage").addEventListener("click", redeemPremiumCodePage);
-  if($("premiumCodePageInput")) $("premiumCodePageInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); redeemPremiumCodePage(); } });
+
   /* menu「お気に入り」: お気に入りの専用画面を直接開く。 */
   function openMyPageFavorites(){
     openSubView("mypageFavsView");
@@ -10322,12 +10297,6 @@
   });
   document.querySelectorAll("[data-back-mypage]").forEach(function(b){
     b.addEventListener("click", function(){ openSubView("mypageView"); });
-  });
-  document.querySelectorAll("[data-back-premium-code]").forEach(function(b){
-    b.addEventListener("click", function(){
-      if(premiumCodeBackTo === "mypage") openSubView("mypageView");
-      else showHomeView();
-    });
   });
   /* 管理一覧の「もどる」は開いた経路に応じて戻り先を変える：
      トップの「＋ 編集する」から来たらトップへ、それ以外はマイページへ。 */
