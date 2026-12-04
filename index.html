@@ -1968,11 +1968,11 @@
       <p class="save-feedback" id="acctSaveFeedback" role="status" aria-live="polite" hidden>✓ 保存しました</p>
     </div>
   </section>
-  <section class="fcard mypage-sec" id="mypagePremiumCodeSection" aria-label="プレミアムプランのコード入力" hidden>
-    <button type="button" class="mypage-toggle" id="btnMypagePremiumCode">
+  <section class="fcard mypage-sec" id="mypagePremiumPlanSection" aria-label="プレミアムプラン" hidden>
+    <button type="button" class="mypage-toggle" id="btnMypagePremiumPlan">
       <span class="mypage-toggle-main">
-        <span class="mypage-toggle-title">プレミアムプランのコード入力</span>
-        <span class="mypage-toggle-desc">STORESで購入したコードを入力すると、プレミアムプランが有効になります。</span>
+        <span class="mypage-toggle-title">プレミアムプラン</span>
+        <span class="mypage-toggle-desc">買い切り500円で、好きな色や、好きな曲・おすすめ動画の無制限追加が使えます。購入とコード入力はこちらから。</span>
       </span>
       <span class="mypage-toggle-side"><span class="mypage-chevron" aria-hidden="true">›</span></span>
     </button>
@@ -8181,7 +8181,7 @@
        未プレミアムのときだけ出す。運営者には出さない。
        メニューの入口は「プレミアムプラン」に統合済み。 */
     var showCodeEntry = loggedIn && !sbIsPremium && !sbIsAdmin;
-    if($("mypagePremiumCodeSection")) $("mypagePremiumCodeSection").hidden = !showCodeEntry;
+    if($("mypagePremiumPlanSection")) $("mypagePremiumPlanSection").hidden = !showCodeEntry;
     if($("btnLoginMypage")) $("btnLoginMypage").hidden = loggedIn;
     if($("btnEditProfile")) $("btnEditProfile").hidden = !loggedIn;
     /* ログイン状態・運営者判定が変わるたびにピッカーの
@@ -10299,7 +10299,7 @@
   if($("menuPremium")) $("menuPremium").addEventListener("click", function(){ openSubView("premiumView"); });
   if($("menuPremiumPlan")) $("menuPremiumPlan").addEventListener("click", function(){ openSubView("premiumView"); });
   if($("btnPremiumViewCode")) $("btnPremiumViewCode").addEventListener("click", function(){ openPremiumCodeView("home"); });
-  if($("btnMypagePremiumCode")) $("btnMypagePremiumCode").addEventListener("click", function(){ openPremiumCodeView("mypage"); });
+  if($("btnMypagePremiumPlan")) $("btnMypagePremiumPlan").addEventListener("click", function(){ openSubView("premiumView"); });
   if($("btnRedeemPremiumCodePage")) $("btnRedeemPremiumCodePage").addEventListener("click", redeemPremiumCodePage);
   if($("premiumCodePageInput")) $("premiumCodePageInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); redeemPremiumCodePage(); } });
   /* menu「お気に入り」: お気に入りの専用画面を直接開く。 */
