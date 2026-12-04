@@ -1127,7 +1127,6 @@
       <button type="button" class="menu-item" id="menuFavorites">お気に入り<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuMyPage">マイページ<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuPremiumPlan">プレミアムプラン<span class="arr" aria-hidden="true">›</span></button>
-      <button type="button" class="menu-item" id="menuPremiumCode" hidden>プレミアムプランのコードを入力<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuLogout" hidden>ログアウト<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuAdmin" hidden>運営者ページ<span class="arr" aria-hidden="true">›</span></button>
       <div class="menu-sep" aria-hidden="true"></div>
@@ -8178,10 +8177,10 @@
       if($("accountEditPanel")) $("accountEditPanel").hidden = true;
     }
     if($("btnLogoutMypage")) $("btnLogoutMypage").hidden = !loggedIn;
-    /* コード入力への入口（メニュー・マイページ）は、ログイン中
-       かつ未プレミアムのときだけ出す。運営者には出さない。 */
+    /* コード入力への入口（マイページ）は、ログイン中かつ
+       未プレミアムのときだけ出す。運営者には出さない。
+       メニューの入口は「プレミアムプラン」に統合済み。 */
     var showCodeEntry = loggedIn && !sbIsPremium && !sbIsAdmin;
-    if($("menuPremiumCode")) $("menuPremiumCode").hidden = !showCodeEntry;
     if($("mypagePremiumCodeSection")) $("mypagePremiumCodeSection").hidden = !showCodeEntry;
     if($("btnLoginMypage")) $("btnLoginMypage").hidden = loggedIn;
     if($("btnEditProfile")) $("btnEditProfile").hidden = !loggedIn;
@@ -10300,7 +10299,6 @@
   if($("menuPremium")) $("menuPremium").addEventListener("click", function(){ openSubView("premiumView"); });
   if($("menuPremiumPlan")) $("menuPremiumPlan").addEventListener("click", function(){ openSubView("premiumView"); });
   if($("btnPremiumViewCode")) $("btnPremiumViewCode").addEventListener("click", function(){ openPremiumCodeView("home"); });
-  if($("menuPremiumCode")) $("menuPremiumCode").addEventListener("click", function(){ openPremiumCodeView("home"); });
   if($("btnMypagePremiumCode")) $("btnMypagePremiumCode").addEventListener("click", function(){ openPremiumCodeView("mypage"); });
   if($("btnRedeemPremiumCodePage")) $("btnRedeemPremiumCodePage").addEventListener("click", redeemPremiumCodePage);
   if($("premiumCodePageInput")) $("premiumCodePageInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); redeemPremiumCodePage(); } });
