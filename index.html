@@ -1126,8 +1126,8 @@
       <button type="button" class="menu-item" id="menuRegister">新規登録<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuFavorites">お気に入り<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuMyPage">マイページ<span class="arr" aria-hidden="true">›</span></button>
-      <button type="button" class="menu-item" id="menuLogout" hidden>ログアウト<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuPremiumCode" hidden>プレミアムプランのコードを入力<span class="arr" aria-hidden="true">›</span></button>
+      <button type="button" class="menu-item" id="menuLogout" hidden>ログアウト<span class="arr" aria-hidden="true">›</span></button>
       <button type="button" class="menu-item" id="menuAdmin" hidden>運営者ページ<span class="arr" aria-hidden="true">›</span></button>
       <div class="menu-sep" aria-hidden="true"></div>
       <button type="button" class="menu-item" id="menuNews">お知らせ<span class="arr" aria-hidden="true">›</span></button>
@@ -2654,6 +2654,29 @@
   </section>
 </div>
 
+<div class="sub-wrap" id="premiumCodeView" hidden>
+  <div class="ed-top">
+    <button type="button" class="btn-back" data-back-premium-code>← もどる</button>
+    <h1>プレミアムプランのコード入力</h1>
+  </div>
+  <section class="fcard legal-card" aria-label="プレミアムプランのコード入力">
+    <p class="legal-lead">STORESで「推しLink プレミアムプラン」を購入すると、コードが書かれたファイルが届きます。そのコードをここに入力すると、このアカウントでプレミアムプランが使えるようになります。入力は1回だけです。</p>
+    <div class="premium-code-view-box">
+      <label for="premiumCodePageInput">プレミアムコード</label>
+      <div class="premium-code-row">
+        <input type="text" id="premiumCodePageInput" placeholder="コードを入力" autocomplete="off" autocapitalize="characters" />
+        <button type="button" class="btn-save" id="btnRedeemPremiumCodePage">有効化する</button>
+      </div>
+      <p class="premium-code-msg" id="premiumCodePageMsg" hidden></p>
+    </div>
+    <p class="premium-code-done" id="premiumCodeDoneNote" hidden>✓ プレミアムが有効になりました。好きな色や、曲・動画の無制限追加が使えます。</p>
+    <div class="legal-sec">
+      <h3>まだコードをお持ちでない方</h3>
+      <p>プレミアムプランは買い切り500円で、好きな色が使えるようになり、好きな曲・おすすめ動画が無制限に追加できます。</p>
+      <a class="premium-store-btn" id="premiumCodeStoreBtn" href="" target="_blank" rel="noopener" hidden>STORESで購入する</a>
+    </div>
+  </section>
+</div>
 <footer class="site-foot">
   <nav class="foot-nav" aria-label="サイト情報">
     <button type="button" class="foot-link" data-legal-nav="adsView">広告について</button>
@@ -2680,29 +2703,6 @@
 </div>
 
 <!-- プレミアム案内の共通モーダル。有料機能（カラーピッカー等）に触れた瞬間に showPremiumInfoModal() で開く。今後、曲・動画の追加や有料デザインからも同じモーダルを呼ぶ。幕の色は仮（後で相談して変更する前提） -->
-<div class="sub-wrap" id="premiumCodeView" hidden>
-  <div class="ed-top">
-    <button type="button" class="btn-back" data-back-premium-code>← もどる</button>
-    <h1>プレミアムプランのコード入力</h1>
-  </div>
-  <section class="fcard legal-card" aria-label="プレミアムプランのコード入力">
-    <p class="legal-lead">STORESで「推しLink プレミアムプラン」を購入すると、コードが書かれたファイルが届きます。そのコードをここに入力すると、このアカウントでプレミアムプランが使えるようになります。入力は1回だけです。</p>
-    <div class="premium-code-view-box">
-      <label for="premiumCodePageInput">プレミアムコード</label>
-      <div class="premium-code-row">
-        <input type="text" id="premiumCodePageInput" placeholder="コードを入力" autocomplete="off" autocapitalize="characters" />
-        <button type="button" class="btn-save" id="btnRedeemPremiumCodePage">有効化する</button>
-      </div>
-      <p class="premium-code-msg" id="premiumCodePageMsg" hidden></p>
-    </div>
-    <p class="premium-code-done" id="premiumCodeDoneNote" hidden>✓ プレミアムが有効になりました。好きな色や、曲・動画の無制限追加が使えます。</p>
-    <div class="legal-sec">
-      <h3>まだコードをお持ちでない方</h3>
-      <p>プレミアムプランは買い切り500円で、好きな色が使えるようになり、好きな曲・おすすめ動画が無制限に追加できます。</p>
-      <a class="premium-store-btn" id="premiumCodeStoreBtn" href="" target="_blank" rel="noopener" hidden>STORESで購入する</a>
-    </div>
-  </section>
-</div>
 <div class="modal-bg premium-info-bg" id="premiumInfoModal" role="dialog" aria-modal="true" aria-label="プレミアムプランの機能です">
   <div class="modal premium-info-card">
     <button type="button" class="premium-info-x" data-close-modal aria-label="閉じる">✕</button>
