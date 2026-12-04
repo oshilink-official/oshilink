@@ -8079,7 +8079,7 @@
     var info = $("menuAccountInfo");
     if(info){
       info.hidden = !loggedIn;
-      if(loggedIn) info.innerHTML = "<b>" + esc(user.displayName) + "</b>" + (sbIsPremium ? ' <span class="premium-badge">プレミアム</span>' : "") + " でログイン中";
+      if(loggedIn) info.innerHTML = "<b>" + esc(user.displayName) + (sbIsPremium ? ' <span class="premium-badge">プレミアム</span>' : "") + "</b> でログイン中";
     }
     if(loggedIn){
       var avaEl = $("mpAccountAva");
