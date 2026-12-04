@@ -2413,7 +2413,7 @@
     <p class="legal-lead">推しLinkに掲載される広告と、外部サービスから取得している情報について説明します。</p>
     <div class="legal-sec">
       <h3><span class="legal-no">1.</span>アフィリエイト広告について</h3>
-      <p>本サービスは、楽天アフィリエイトのアフィリエイトプログラムに参加しています。プロフィールの「好きな曲」にある「楽天で探す」などの購入リンクや、トップページの「好きな曲のアルバム」、各プロフィールの一番下にある「この推しのアルバム」、マイページの「お気に入り」が空のときに表示されるアルバム棚の購入リンク、各プロフィールの上下にある広告枠に表示されるバナーのリンクのうち、楽天へのリンクはアフィリエイト広告です。リンクを経由して商品が購入されると、運営に紹介料が入る場合があります。なお、「Amazonで探す」などのAmazonへのリンクは、現時点では通常の検索リンクで、アフィリエイトリンクではありません（紹介料は発生しません）。</p>
+      <p>本サービスは、楽天アフィリエイトのアフィリエイトプログラムに参加しています。プロフィールの「好きな曲」にある「楽天で探す」などの購入リンクや、トップページの「好きな曲のアルバム」、各プロフィールの一番下にある「この推しのアルバム」、マイページの「お気に入り」が空のときに表示されるアルバム棚の購入リンク、各プロフィールの上下にある広告枠に表示されるバナーのリンクのうち、楽天へのリンクはアフィリエイト広告です。リンクを経由して商品が購入されると、運営に紹介料が入る場合があります。</p>
       <p>トップページや検索結果、お知らせ、プロフィールなどのページには、広告の枠も設置しています（PR表記付き）。この広告枠にはアフィリエイトのバナーを表示していて、表示できるバナーがないときは、運営のおすすめへのリンク（推し活グッズを探すページなど）が代わりに表示されます。広告はすべてページの中に固定して置く形式だけで、画面に被さったりスクロールに追従したりする形式の広告は使用していません。</p>
       <p>商品の価格・在庫・配送などの条件は変動します。購入の際は、リンク先の販売ページで最新の内容を確認してください。</p>
     </div>
@@ -4022,7 +4022,7 @@
         + '</div></div>';
     });
     if(songHtml) html += secHead(IC.music, "好きな曲") + songHtml
-      + (songHasAffiliate ? '<p class="pv-song-aff">※「Amazonで探す」「楽天で探す」はアフィリエイト広告（PR）です。リンク経由で購入されると運営に紹介料が入る場合があります。</p>' : '')
+      + (songHasAffiliate ? '<p class="pv-song-aff">※' + [affSettings.amazonTag ? '「Amazonで探す」' : '', affSettings.rakutenId ? '「楽天で探す」' : ''].filter(Boolean).join('') + 'はアフィリエイト広告（PR）です。リンク経由で購入されると運営に紹介料が入る場合があります。</p>' : '')
       + '</div>';
 
     /* videos */
@@ -9762,7 +9762,7 @@
         + '</div></div>';
     });
     if(songHtml) html += secHead(IC.music, "好きな曲") + songHtml
-      + (songHasAffiliate ? '<p class="pv-song-aff">※「Amazonで探す」「楽天で探す」はアフィリエイト広告（PR）です。リンク経由で購入されると運営に紹介料が入る場合があります。</p>' : '')
+      + (songHasAffiliate ? '<p class="pv-song-aff">※' + [affSettings.amazonTag ? '「Amazonで探す」' : '', affSettings.rakutenId ? '「楽天で探す」' : ''].filter(Boolean).join('') + 'はアフィリエイト広告（PR）です。リンク経由で購入されると運営に紹介料が入る場合があります。</p>' : '')
       + '</div>';
     /* videos */
     var videos = Array.isArray(data.videos) ? data.videos : [];
@@ -10754,14 +10754,15 @@
       + (String(s.artist || "").trim() ? '<p class="album-card-artist">' + esc(s.artist) + '</p>' : '')
       + (it.oshi ? '<p class="album-card-oshi">' + esc(it.oshi) + 'の好きな曲</p>' : '')
       + '<div class="album-buy">'
-      + '<a href="' + esc(urls.amazon) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>'
+      + (aff.amazonTag ? '<a href="' + esc(urls.amazon) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>' : '')
       + '<a href="' + esc(urls.rakuten) + '" target="_blank" rel="noopener noreferrer sponsored">楽天で見る</a>'
       + '</div></article>';
   }
   function albumNoteText(aff){
-    return (aff.amazonTag || aff.rakutenId)
-      ? "※「Amazonで見る」「楽天で見る」はアフィリエイト広告（PR）です。リンク経由で購入されると運営に紹介料が入る場合があります。"
-      : "※リンク先は各ストアの検索結果です。マイページでアフィリエイトIDを設定すると、購入リンクがID入りのリンクになります。";
+    if(aff.amazonTag && aff.rakutenId) return "※「Amazonで見る」「楽天で見る」はアフィリエイト広告（PR）です。リンク経由で購入されると運営に紹介料が入る場合があります。";
+    if(aff.rakutenId) return "※「楽天で見る」はアフィリエイト広告（PR）です。リンク経由で購入されると運営に紹介料が入る場合があります。";
+    if(aff.amazonTag) return "※「Amazonで見る」はアフィリエイト広告（PR）です。リンク経由で購入されると運営に紹介料が入る場合があります。";
+    return "※リンク先は各ストアの検索結果です。マイページでアフィリエイトIDを設定すると、購入リンクがID入りのリンクになります。";
   }
 
   /* ---------- profile page ad slots (top / bottom) ----------
@@ -10792,7 +10793,7 @@
         + (name ? '<p class="ad-aff-oshi">' + esc(name) + 'の好きな曲</p>' : '')
         + '</div>'
         + '<div class="ad-aff-buy">'
-        + '<a href="' + esc(urls.amazon) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>'
+        + (aff.amazonTag ? '<a href="' + esc(urls.amazon) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>' : '')
         + '<a href="' + esc(urls.rakuten) + '" target="_blank" rel="noopener noreferrer sponsored">楽天で見る</a>'
         + '</div></div>';
     } else if(name){
@@ -10802,7 +10803,7 @@
         + '<div class="ad-aff-main"><p class="ad-aff-title">' + esc(name) + 'の関連グッズ・CDを探す</p>'
         + '<p class="ad-aff-artist">ストアで推しの名前を検索できます</p></div>'
         + '<div class="ad-aff-buy">'
-        + '<a href="' + esc(aUrl) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>'
+        + (aff.amazonTag ? '<a href="' + esc(aUrl) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>' : '')
         + '<a href="' + esc(rUrl) + '" target="_blank" rel="noopener noreferrer sponsored">楽天で見る</a>'
         + '</div></div>';
     } else {
@@ -10948,9 +10949,9 @@
       : "https://search.rakuten.co.jp/search/mall/" + encodeURIComponent(AD_FALLBACK_QUERY) + "/";
     return '<div class="ad-aff">'
       + '<div class="ad-aff-main"><p class="ad-aff-title">推し活グッズを探す</p>'
-      + '<p class="ad-aff-artist">楽天市場・Amazonで「推し活 グッズ」を検索できます</p></div>'
+      + '<p class="ad-aff-artist">' + (aff.amazonTag ? '楽天市場・Amazonで' : '楽天市場で') + '「推し活 グッズ」を検索できます</p></div>'
       + '<div class="ad-aff-buy">'
-      + '<a href="' + esc(aUrl) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>'
+      + (aff.amazonTag ? '<a href="' + esc(aUrl) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>' : '')
       + '<a href="' + esc(rUrl) + '" target="_blank" rel="noopener noreferrer sponsored">楽天で見る</a>'
       + '</div></div>';
   }
@@ -11008,7 +11009,7 @@
         + (it.oshi ? '<p class="ad-aff-oshi">' + esc(it.oshi) + 'の好きな曲</p>' : '')
         + '</div>'
         + '<div class="ad-aff-buy">'
-        + '<a href="' + esc(urls.amazon) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>'
+        + (aff.amazonTag ? '<a href="' + esc(urls.amazon) + '" target="_blank" rel="noopener noreferrer sponsored">Amazonで見る</a>' : '')
         + '<a href="' + esc(urls.rakuten) + '" target="_blank" rel="noopener noreferrer sponsored">楽天で見る</a>'
         + '</div></div>';
     });
