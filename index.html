@@ -161,6 +161,7 @@
   .account-main{flex:1; min-width:0}
   .account-name{font-size:17px; font-weight:900; line-height:1.4; overflow-wrap:anywhere}
   .account-meta{font-size:12.5px; color:var(--dim); line-height:1.6; overflow-wrap:anywhere}
+  .premium-badge{display:inline-block; background:linear-gradient(135deg,#ff6eb5,#ffb3da); color:#330a20; font-size:10.5px; font-weight:800; letter-spacing:.05em; line-height:1; padding:3px 8px; border-radius:999px; vertical-align:2px; margin-left:6px; white-space:nowrap}
   .account-url{margin-top:12px; border:1px solid var(--border-soft); background:var(--surface-3); border-radius:11px; padding:9px 11px; font-size:12px; color:var(--dim); overflow-wrap:anywhere; line-height:1.55}
   .account-url b{display:block; font-size:11px; color:var(--pink); letter-spacing:.06em; margin-bottom:2px}
   /* mypage: account profile edit (表示名 / アイコン) */
@@ -712,6 +713,14 @@
   .premium-info-card h2{color:#5b2333}
   .premium-info-card .premium-info-soon{color:#a05a76}
   .premium-info-card .btn-save{font-weight:700}
+  .premium-info-card .premium-code-box{margin:2px 0 14px; padding:14px; border:1px solid var(--border); border-radius:14px; background:var(--surface-3)}
+  .premium-info-card .premium-code-box label{display:block; font-size:13px; font-weight:700; color:#5b2333; margin-bottom:8px}
+  .premium-code-row{display:flex; gap:8px}
+  .premium-code-row input{flex:1; min-width:0; height:46px; border:1px solid var(--border); border-radius:999px; padding:0 14px; font-size:15px; background:#fff; color:var(--text)}
+  .premium-code-row .btn-save{width:auto; flex:none; min-height:46px; padding:0 18px; font-size:14px}
+  .premium-code-msg{margin:8px 0 0; font-size:13px; line-height:1.5; color:#6b3448}
+  .premium-code-msg.is-error{color:#c81e4a}
+  .premium-store-btn{display:flex; align-items:center; justify-content:center; width:100%; min-height:52px; border-radius:999px; border:1px solid #ff6eb5; background:#fff; color:#d6336c; font-size:16px; font-weight:700; text-decoration:none; margin-bottom:10px}
   /* center the premium info card in the viewport (this modal only;
      the shared .modal uses margin:4vh auto = top-anchored) */
   #premiumInfoModal.open{display:flex}
@@ -2668,7 +2677,16 @@
       <li>限定デザインが使える</li>
       <li>好きな曲・おすすめ動画が無制限に追加できる</li>
     </ul>
-    <p class="m-note premium-info-soon">プレミアムプランは近日公開予定です。</p>
+    <p class="m-note premium-info-soon">買い切り500円で、ずっと使えます。</p>
+    <div class="premium-code-box">
+      <label for="premiumCodeInput">購入済みの方はコードを入力</label>
+      <div class="premium-code-row">
+        <input type="text" id="premiumCodeInput" placeholder="コードを入力" autocomplete="off" autocapitalize="characters" />
+        <button type="button" class="btn-save" id="btnRedeemPremiumCode">有効化する</button>
+      </div>
+      <p class="premium-code-msg" id="premiumCodeMsg" hidden></p>
+    </div>
+    <a class="premium-store-btn" id="premiumStoreBtn" href="" target="_blank" rel="noopener" hidden>STORESで購入する</a>
     <button type="button" class="btn-save" data-close-modal>閉じる</button>
   </div>
 </div>
@@ -4857,6 +4875,13 @@
   document.querySelectorAll("[data-close-modal]").forEach(function(b){
     b.addEventListener("click", function(){ b.closest(".modal-bg").classList.remove("open"); });
   });
+  /* プレミアムコードの有効化ボタン（モーダル内） */
+  if(!redeemBtnWired && $("btnRedeemPremiumCode")){
+    redeemBtnWired = true;
+    $("btnRedeemPremiumCode").addEventListener("click", redeemPremiumCode);
+    var pci = $("premiumCodeInput");
+    if(pci) pci.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); redeemPremiumCode(); } });
+  }
   document.querySelectorAll(".modal-bg").forEach(function(bg){
     bg.addEventListener("click", function(e){ if(e.target === bg) bg.classList.remove("open"); });
   });
@@ -6651,6 +6676,8 @@
       }
       sbIsAdmin = false;
       sbAdminCheckedFor = "";
+      sbIsPremium = false;
+      sbPremiumCheckedFor = "";
       try { LocalAuth.logout(); } catch(e){}
     },
     currentUser: function(){
@@ -6702,14 +6729,48 @@
   /* ---------- カラーピッカーのプレミアムロック ----------
      「好きな色から選ぶ」のピッカーはプレミアム機能。運営者
      （sbIsAdmin）とプレミアム有効なアカウントだけが使える。
-     プレミアムの販売はまだ始まっていないため、プレミアム側の
-     判定（sbIsPremium）は現時点では常に false で、販売開始時
-     に有効化の仕組みをここへ接続する。ロックは編集画面の
-     ピッカー操作だけに効かせ、保存済みプロフィールの表示
+     プレミアムは STORES のダウンロード販売で共通コードを
+     売り、買った人がモーダルでコードを入力して有効化する
+     方式。プレミアム状態はサーバー側の premium_users に
+     アカウント単位で記録し、ログイン時に sbCheckPremium で
+     読み取る（admins テーブルと同じ考え方）。ロックは編集画面
+     のピッカー操作だけに効かせ、保存済みプロフィールの表示
      （公開ページ・プレビュー・サムネイル）には影響させない。
      ロック中の見た目は通常のパネルのままで、触れた瞬間に
      プレミアム案内モーダル（showPremiumInfoModal）を開く。 */
+  /* STORES のプレミアム商品ページの URL。さやちゃんが商品を
+     作ったらここに入れる。空文字の間はモーダルの購入ボタン
+     は表示しない。 */
+  var STORES_PREMIUM_URL = "";
   var sbIsPremium = false;
+  var sbPremiumCheckedFor = "";
+  /* ログイン中のアカウントがプレミアムかを premium_users から
+     読み取る。sbCheckAdmin と同じパターン（同じユーザーでは
+     1回だけ確認）。読み取りに失敗したときは false のまま。 */
+  function sbCheckPremium(){
+    var user = (Sb.available() && sbSessionUser) ? sbSessionUser : null;
+    if(!user || !user.id){
+      sbIsPremium = false;
+      sbPremiumCheckedFor = "";
+      return Promise.resolve(false);
+    }
+    if(sbPremiumCheckedFor === user.id) return Promise.resolve(sbIsPremium);
+    sbPremiumCheckedFor = user.id;
+    try {
+      return Sb.client.from("premium_users").select("is_premium").eq("user_id", user.id).eq("is_premium", true).limit(1).then(function(res){
+        sbIsPremium = !!(res && !res.error && Array.isArray(res.data) && res.data.length);
+        if(typeof syncAuthUI === "function") syncAuthUI();
+        return sbIsPremium;
+      }).catch(function(){
+        sbIsPremium = false;
+        if(typeof syncAuthUI === "function") syncAuthUI();
+        return false;
+      });
+    } catch(e){
+      sbIsPremium = false;
+      return Promise.resolve(false);
+    }
+  }
   function pickerUnlocked(){
     return !!(sbIsAdmin || sbIsPremium);
   }
@@ -6718,7 +6779,55 @@
      有料デザイン等からも同じ関数を呼ぶ）。 */
   function showPremiumInfoModal(){
     var m = $("premiumInfoModal");
-    if(m) m.classList.add("open");
+    if(!m) return;
+    var storeBtn = $("premiumStoreBtn");
+    if(storeBtn){
+      if(STORES_PREMIUM_URL){ storeBtn.href = STORES_PREMIUM_URL; storeBtn.hidden = false; }
+      else { storeBtn.hidden = true; }
+    }
+    var msg = $("premiumCodeMsg");
+    if(msg){ msg.textContent = ""; msg.hidden = true; }
+    m.classList.add("open");
+  }
+  /* モーダルのコード入力欄から共通コードを有効化する。
+     RPC redeem_premium_code を呼び、成功したら sbIsPremium
+     を立てて制限を解除し、モーダルを閉じて成功トーストを出す。
+     失敗時はモーダル内に分かりやすいエラーを表示する。 */
+  var redeemBtnWired = false;
+  function redeemPremiumCode(){
+    var input = $("premiumCodeInput");
+    var msg = $("premiumCodeMsg");
+    var setMsg = function(text, isError){
+      if(!msg) return;
+      msg.textContent = text || "";
+      msg.hidden = !text;
+      msg.classList.toggle("is-error", !!isError);
+    };
+    var code = input ? String(input.value || "").trim() : "";
+    if(!Auth.isLoggedIn()){ setMsg("コードを使うにはログインが必要です。ログインしてからもう一度お試しください。", true); return; }
+    if(!code){ setMsg("コードを入力してください。", true); return; }
+    if(!Sb.available()){ setMsg("通信に失敗しました。時間をおいてもう一度お試しください。", true); return; }
+    setMsg("確認しています…", false);
+    try {
+      Sb.client.rpc("redeem_premium_code", { p_code: code }).then(function(res){
+        var data = res && res.data ? res.data : null;
+        if(res && res.error){ setMsg("通信に失敗しました。時間をおいてもう一度お試しください。", true); return; }
+        if(data && data.ok){
+          sbIsPremium = true;
+          if(typeof syncAuthUI === "function") syncAuthUI();
+          setMsg("", false);
+          var m = $("premiumInfoModal");
+          if(m) m.classList.remove("open");
+          if(typeof toast === "function") toast("プレミアムが有効になりました");
+        } else {
+          setMsg((data && data.error) || "このコードは使えません。コードを確認してください。", true);
+        }
+      }).catch(function(){
+        setMsg("通信に失敗しました。時間をおいてもう一度お試しください。", true);
+      });
+    } catch(e){
+      setMsg("通信に失敗しました。時間をおいてもう一度お試しください。", true);
+    }
   }
   function syncPickerLocks(){
     /* 静的オーバーレイは廃止済み。ロックはドラッグ開始時の
@@ -7901,12 +8010,14 @@
         sbSessionUser = session ? sbUserFromSupabase(session.user) : null;
         if(typeof syncAuthUI === "function") syncAuthUI();
         if(typeof sbCheckAdmin === "function") sbCheckAdmin();
+        if(typeof sbCheckPremium === "function") sbCheckPremium();
         if(sbSessionUser) sbFetchAndMergeProfiles();
       }).catch(function(){});
       Sb.client.auth.onAuthStateChange(function(event, session){
         sbSessionUser = session ? sbUserFromSupabase(session.user) : null;
         if(typeof syncAuthUI === "function") syncAuthUI();
         if(typeof sbCheckAdmin === "function") sbCheckAdmin();
+        if(typeof sbCheckPremium === "function") sbCheckPremium();
         if(event === "SIGNED_IN" && sbSessionUser) sbFetchAndMergeProfiles();
         /* Googleログインは OAuth リダイレクトから戻ってきたときに
            ここで SIGNED_IN が発火する（メールログインはフォーム側で
@@ -7968,7 +8079,7 @@
     var info = $("menuAccountInfo");
     if(info){
       info.hidden = !loggedIn;
-      if(loggedIn) info.innerHTML = "<b>" + esc(user.displayName) + "</b> でログイン中";
+      if(loggedIn) info.innerHTML = "<b>" + esc(user.displayName) + "</b>" + (sbIsPremium ? ' <span class="premium-badge">プレミアム</span>' : "") + " でログイン中";
     }
     if(loggedIn){
       var avaEl = $("mpAccountAva");
@@ -7977,7 +8088,7 @@
         if(avaSrc) avaEl.innerHTML = '<img src="' + esc(avaSrc) + '" alt="" />';
         else avaEl.textContent = (user.displayName || "?").slice(0, 1);
       }
-      if($("mpAccountName")) $("mpAccountName").textContent = user.displayName;
+      if($("mpAccountName")) $("mpAccountName").innerHTML = esc(user.displayName) + (sbIsPremium ? ' <span class="premium-badge">プレミアム</span>' : "");
       if($("mpAccountMeta")) $("mpAccountMeta").textContent = user.email;
     } else {
       if($("mpAccountAva")) $("mpAccountAva").textContent = "?";
@@ -8083,6 +8194,7 @@
       syncAuthUI();
       toast("ログインしました");
       gaEvent("login_completed", { method: "email" });
+      if(typeof sbCheckPremium === "function") sbCheckPremium();
       sbFetchAndMergeProfiles();
       runPendingAuthAction();
     }).catch(function(){ authShowError("ログインに失敗しました。時間をおいてもう一度お試しください。"); });
@@ -8114,6 +8226,7 @@
       }
       syncAuthUI();
       toast("アカウントを作成しました");
+      if(typeof sbCheckPremium === "function") sbCheckPremium();
       sbFetchAndMergeProfiles();
       runPendingAuthAction();
     }).catch(function(){ authShowError("登録に失敗しました。時間をおいてもう一度お試しください。"); });
