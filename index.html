@@ -150,6 +150,7 @@
   .auth-skip-btn{width:100%; border:1.5px dashed var(--border); background:#fff; color:var(--text); border-radius:999px; padding:11px 16px; font-size:14px; font-weight:900; min-height:48px}
   .auth-skip-btn:active{opacity:.85}
   .auth-skip p{margin:8px 0 0; font-size:11.5px; color:var(--faint); line-height:1.65}
+  .auth-login-note{margin:10px 0 0; font-size:11.5px; color:var(--faint); line-height:1.65; text-align:center}
   .menu-sep{height:1px; background:var(--border-soft); margin:6px 4px}
   .menu-account-info{padding:10px 12px 4px; font-size:12.5px; color:var(--dim); line-height:1.6; overflow-wrap:anywhere}
   .menu-account-info b{display:block; font-size:14.5px; color:var(--text)}
@@ -1859,6 +1860,7 @@
           <span class="am-main"><span class="am-name" id="authMethodGoogleName">Googleでログイン</span><span class="am-sub">Googleアカウントで進みます</span></span>
           <span class="am-arr" aria-hidden="true">›</span>
         </button>
+        <p class="auth-login-note">推しプロフィールの作成にはログインが必要です。閲覧や推し検索は、ログインしなくてもできます。</p>
         <!-- Xログインは後回しのため一時非表示（2026-11-23 彼女の決定）。接続時にこの style を外すだけで復活できる -->
         <button type="button" class="auth-method-btn" id="authMethodX" style="display:none">
           <span class="am-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg></span>
@@ -1869,10 +1871,6 @@
       <div class="auth-provider-note" id="authProviderNote" hidden>
         <b id="authProviderName">Googleログイン</b>はご利用いただけません。<br />メールアドレスでのログインをご利用ください。
         <button type="button" class="btn-save" id="authProviderToEmail">メールアドレスで続ける</button>
-      </div>
-      <div class="auth-skip">
-        <button type="button" class="auth-skip-btn" id="authSkipBtn1">ログインせずに進む</button>
-        <p>推しプロフィールの作成にはログインが必要です。閲覧や推し検索は、ログインしなくてもできます。</p>
       </div>
     </div>
 
