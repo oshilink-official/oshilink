@@ -7842,8 +7842,12 @@
               if(!url){ finish(); return; }
               var nextData = {};
               Object.keys(savedData).forEach(function(k){ nextData[k] = savedData[k]; });
-              nextData.ogImage = url;
-              nextData.ogImageAt = Date.now();
+              /* 画像URLに更新時刻を付けて記録する。同じファイル
+                 名のままだと CDN や共有先が古い画像を掴み続ける
+                 ため、保存のたびに別URLとして読ませる。 */
+              var stamp = Date.now();
+              nextData.ogImage = url + (url.indexOf("?") >= 0 ? "&" : "?") + "v=" + stamp;
+              nextData.ogImageAt = stamp;
               Sb.client.from("profiles").update({ data: nextData }).eq("owner_id", user.id).eq("slug", slug)
                 .then(function(res){
                   if(res && !res.error){
@@ -7854,7 +7858,7 @@
                       var arr = readProfiles();
                       var changed = false;
                       arr.forEach(function(en){
-                        if(en && en.id === entry.id && en.data && en.data.ogImage !== url){ en.data.ogImage = url; changed = true; }
+                        if(en && en.id === entry.id && en.data && en.data.ogImage !== nextData.ogImage){ en.data.ogImage = nextData.ogImage; changed = true; }
                       });
                       if(changed) writeProfiles(arr);
                     } catch(e){}
