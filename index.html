@@ -4915,6 +4915,11 @@
     var ctx = b.getAttribute("data-share-ctx") || "profile";
     var name = ctx === "sheet" ? spCurrentName() : profileNameForShare();
     var url = ctx === "sheet" ? spShareUrl() : getShareUrl(name);
+    /* X のカードキャッシュ対策: X投稿とURLコピーでは、保存済み
+       サムネの生成時刻を ?v= として付け、デザイン変更後の共有が
+       古いサムネのままにならないようにする（表示用のURLは
+       きれいなまま変えない）。 */
+    if(kind === "x" || kind === "copy") url = versionedShareUrl(url);
     var text = shareText(name);
     var title = shareTitle(name);
     if(kind === "x"){
@@ -4933,6 +4938,36 @@
       if(url) openQrModal(url, url);
     }
   });
+  /* 共有URLに付ける版数: そのプロフィールの保存済みデータに
+     記録されたサムネ生成時刻（ogImageAt）を短くしたもの。
+     端末内の自分のプロフィール→公開プロフィールキャッシュの
+     順に探す。取れなければ空文字（=URLはそのまま）。 */
+  function shareVersionParam(slug){
+    try {
+      var want = slug ? String(slug).replace(/^@+/, "").toLowerCase() : "";
+      var pick = function(en){
+        if(!en || !en.data || !en.data.ogImageAt) return "";
+        if(want && typeof entryPublicSlug === "function" && entryPublicSlug(en) !== want) return "";
+        return Number(en.data.ogImageAt).toString(36);
+      };
+      var arr = (typeof readProfiles === "function") ? readProfiles() : [];
+      for(var i = 0; i < arr.length; i++){ var v1 = pick(arr[i]); if(v1) return v1; }
+      var cache = (typeof sbPublicProfilesCache !== "undefined" && Array.isArray(sbPublicProfilesCache)) ? sbPublicProfilesCache : [];
+      for(var j = 0; j < cache.length; j++){ var v2 = pick(cache[j]); if(v2) return v2; }
+    } catch(e){}
+    return "";
+  }
+  function versionedShareUrl(url, slug){
+    if(!url) return url;
+    var s = slug;
+    if(!s){
+      var m = /oshilink\.com\/([^\/?#]+)/.exec(url);
+      if(m) s = decodeURIComponent(m[1]);
+    }
+    var v = shareVersionParam(s);
+    if(!v) return url;
+    return url + (url.indexOf("?") >= 0 ? "&" : "?") + "v=" + v;
+  }
   function fallbackCopy(text){
     var ta = document.createElement("textarea");
     ta.value = text;
@@ -10083,6 +10118,7 @@
     var name = publicProfileName;
     var text = shareText(name);
     var url = getShareUrl(name, publicProfileSlug ? publicProfileSlug : undefined);
+    if(kind === "x" || kind === "copy") url = versionedShareUrl(url, publicProfileSlug);
     var title = shareTitle(name);
     if(kind === "x"){
       window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
@@ -10213,6 +10249,7 @@
       var name = searchProfileName;
       var text = shareText(name);
       var url = getShareUrl(name, searchProfileSlug ? searchProfileSlug : undefined);
+      if(kind === "x" || kind === "copy") url = versionedShareUrl(url, searchProfileSlug);
       var title = shareTitle(name);
       if(kind === "x"){
         window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
@@ -10730,7 +10767,7 @@
   $("spShareSaveImg").addEventListener("click", function(){ drawThumbImage(); });
   $("spShareX").addEventListener("click", function(){
     var name = spCurrentName();
-    var url = spShareUrl();
+    var url = versionedShareUrl(spShareUrl());
     window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText(name)) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
   });
   $("spShareLine").addEventListener("click", function(){
@@ -10740,7 +10777,7 @@
     window.open("https://line.me/R/msg/text/?" + encodeURIComponent(url ? text + "\n" + url : text), "_blank", "noopener");
   });
   $("spShareCopyBig").addEventListener("click", function(){
-    var url = spShareUrl();
+    var url = versionedShareUrl(spShareUrl());
     if(url) copyTextToClipboard(url, "URLをコピーしました");
   });
   $("spShareQr").addEventListener("click", function(){
