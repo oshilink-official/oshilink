@@ -5937,6 +5937,10 @@
        同じ内容で描く（単体シート画面では隠れているだけ）。 */
     var spBig = $("spPreviewBig");
     if(spBig) spBig.innerHTML = ogThumbHtml(Object.assign({}, d, { namePlaceholder:"名前を入力してください" }));
+    /* X表示例のサムネも、今入力中のプレビューと同じ内容で描く
+       （投稿デザイン・投稿文は固定のまま、サムネ部分だけ連動）。 */
+    var spX = $("spXExampleThumb");
+    if(spX) spX.innerHTML = ogThumbHtml(Object.assign({}, d, { namePlaceholder:"名前を入力してください" }));
     var bp = String($("sp-birth").value || "").split("-");
     $("spZodiacOut").textContent = (bp.length === 3 && +bp[1] && +bp[2]) ? zodiacOf(+bp[1], +bp[2]) : "―";
     /* STEP 4: share actions. URL はプロフィール自身のIDが
@@ -11841,9 +11845,10 @@
   $("spMainWrap").addEventListener("change", function(){ $("shareSaveFeedback").hidden = true; });
 
   /* ---------- init ---------- */
-  /* X display example above STEP 1: the fixed sample thumbnail
-     (see sampleThumbHtml), rendered once here and never
-     re-rendered, no matter what is picked or typed in STEP 1-3. */
+  /* X display example above STEP 1: painted once here with the
+     fixed sample, then re-rendered with the live sheet data on
+     every renderShare() so its thumbnail always matches the
+     preview being edited. */
   $("spXExampleThumb").innerHTML = sampleThumbHtml();
   buildOpts();
   buildPfSwatches();
