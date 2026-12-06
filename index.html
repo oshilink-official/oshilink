@@ -4882,6 +4882,7 @@
     var name = profileNameForShare();
     var text = shareText(name);
     var url = getShareUrl(name);
+    if(kind === "x" || kind === "copy") url = versionedShareUrl(url);
     var title = shareTitle(name);
     if(kind === "x"){
       window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
