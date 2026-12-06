@@ -692,6 +692,13 @@
   .opt-row input[type="date"]{width:100%; max-width:100%; min-width:0; border:1px solid var(--border-soft); border-radius:10px; background:var(--surface); color:var(--text); font-family:inherit; font-size:16px; padding:10px 11px; color-scheme:light}
   input[type="date"]{max-width:100%; min-width:0; box-sizing:border-box}
   .field input[type="date"], .opt-row input[type="date"]{display:block}
+  /* iOS Safari: ネイティブの日付入力は中身の最小幅で枠をはみ出す
+     ことがあるため、外観リセット＋内部要素の最小幅を潰して
+     親の幅に必ず収める。 */
+  input[type="date"]{-webkit-appearance:none; appearance:none; width:100%}
+  input[type="date"]::-webkit-date-and-time-value{min-width:0; text-align:left}
+  input[type="date"]::-webkit-calendar-picker-indicator{margin-left:0}
+  .field{min-width:0}
   .opt-row, .opt-row .opt-body{min-width:0}
   /* custom color picker: always-open SV pad + hue slider panel */
   .cpick{position:relative; background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:12px}
