@@ -4933,36 +4933,6 @@
       if(url) openQrModal(url, url);
     }
   });
-  /* 共有URLに付ける版数: そのプロフィールの保存済みデータに
-     記録されたサムネ生成時刻（ogImageAt）を短くしたもの。
-     端末内の自分のプロフィール→公開プロフィールキャッシュの
-     順に探す。取れなければ空文字（=URLはそのまま）。 */
-  function shareVersionParam(slug){
-    try {
-      var want = slug ? String(slug).replace(/^@+/, "").toLowerCase() : "";
-      var pick = function(en){
-        if(!en || !en.data || !en.data.ogImageAt) return "";
-        if(want && typeof entryPublicSlug === "function" && entryPublicSlug(en) !== want) return "";
-        return Number(en.data.ogImageAt).toString(36);
-      };
-      var arr = (typeof readProfiles === "function") ? readProfiles() : [];
-      for(var i = 0; i < arr.length; i++){ var v1 = pick(arr[i]); if(v1) return v1; }
-      var cache = (typeof sbPublicProfilesCache !== "undefined" && Array.isArray(sbPublicProfilesCache)) ? sbPublicProfilesCache : [];
-      for(var j = 0; j < cache.length; j++){ var v2 = pick(cache[j]); if(v2) return v2; }
-    } catch(e){}
-    return "";
-  }
-  function versionedShareUrl(url, slug){
-    if(!url) return url;
-    var s = slug;
-    if(!s){
-      var m = /oshilink\.com\/([^\/?#]+)/.exec(url);
-      if(m) s = decodeURIComponent(m[1]);
-    }
-    var v = shareVersionParam(s);
-    if(!v) return url;
-    return url + (url.indexOf("?") >= 0 ? "&" : "?") + "v=" + v;
-  }
   function fallbackCopy(text){
     var ta = document.createElement("textarea");
     ta.value = text;
@@ -7866,32 +7836,47 @@
       drawThumbImage(thumb, function(blob){
         try {
           if(!blob){ finish(); return; }
-          var path = String(user.id) + "/sheet-" + slug + ".png";
-          Sb.client.storage.from(SB_IMAGE_BUCKET).upload(path, blob, { contentType: "image/png", upsert: true })
+          /* posfie 等と同じ方式: 画像の中身の指紋（SHA-256）を
+             ファイル名に入れ、サムネが変わるたびに画像URL自体が
+             新しくなるようにする。ページURLは変えないので、
+             共有先が新しい画像に気づいて取り直してくれる。 */
+          var stamp = Date.now();
+          var nameWithHash = function(hex){
+            var path = String(user.id) + "/sheet-" + slug + "-" + hex + ".png";
+            Sb.client.storage.from(SB_IMAGE_BUCKET).upload(path, blob, { contentType: "image/png", upsert: true })
             .then(function(up){
               if(up && up.error){ finish(); return; }
               var pub = Sb.client.storage.from(SB_IMAGE_BUCKET).getPublicUrl(path);
               var url = (pub && pub.data) ? String(pub.data.publicUrl || "") : "";
               if(!url){ finish(); return; }
+              /* 前のサムネ画像ファイルはもう使わないので消す
+                 （失敗しても処理は続ける）。 */
+              try {
+                var oldUrl = String(savedData.ogImage || "");
+                var marker = "/profile-images/";
+                var mi = oldUrl.indexOf(marker);
+                if(mi >= 0){
+                  var oldPath = decodeURIComponent(oldUrl.slice(mi + marker.length).split("?")[0]);
+                  if(oldPath && oldPath !== path){
+                    Sb.client.storage.from(SB_IMAGE_BUCKET).remove([oldPath]).then(function(){}).catch(function(){});
+                  }
+                }
+              } catch(e){}
               var nextData = {};
               Object.keys(savedData).forEach(function(k){ nextData[k] = savedData[k]; });
-              /* 画像URLに更新時刻を付けて記録する。同じファイル
-                 名のままだと CDN や共有先が古い画像を掴み続ける
-                 ため、保存のたびに別URLとして読ませる。 */
-              var stamp = Date.now();
-              nextData.ogImage = url + (url.indexOf("?") >= 0 ? "&" : "?") + "v=" + stamp;
+              nextData.ogImage = url;
               nextData.ogImageAt = stamp;
               Sb.client.from("profiles").update({ data: nextData }).eq("owner_id", user.id).eq("slug", slug)
                 .then(function(res){
                   if(res && !res.error){
-                    /* 端末内の保存データにも ogImage だけ反映する
+                    /* 端末内の保存データにも ogImage を反映する
                        （次回編集時にサーバー側の値と食い違わない
                        ようにするため。他の値は触らない）。 */
                     try {
                       var arr = readProfiles();
                       var changed = false;
                       arr.forEach(function(en){
-                        if(en && en.id === entry.id && en.data && en.data.ogImage !== nextData.ogImage){ en.data.ogImage = nextData.ogImage; changed = true; }
+                        if(en && en.id === entry.id && en.data && en.data.ogImage !== nextData.ogImage){ en.data.ogImage = nextData.ogImage; en.data.ogImageAt = nextData.ogImageAt; changed = true; }
                       });
                       if(changed) writeProfiles(arr);
                     } catch(e){}
@@ -7901,6 +7886,20 @@
                 .catch(function(){ finish(); });
             })
             .catch(function(){ finish(); });
+          };
+          if(blob.arrayBuffer && window.crypto && crypto.subtle && crypto.subtle.digest){
+            blob.arrayBuffer()
+              .then(function(buf){ return crypto.subtle.digest("SHA-256", buf); })
+              .then(function(h){
+                var bytes = new Uint8Array(h);
+                var hex = "";
+                for(var i = 0; i < 8 && i < bytes.length; i++){ hex += ("0" + bytes[i].toString(16)).slice(-2); }
+                nameWithHash(hex || String(stamp));
+              })
+              .catch(function(){ nameWithHash(String(stamp)); });
+          } else {
+            nameWithHash(String(stamp));
+          }
         } catch(e){ finish(); }
       });
     } catch(e){
