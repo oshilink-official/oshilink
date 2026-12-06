@@ -4882,7 +4882,6 @@
     var name = profileNameForShare();
     var text = shareText(name);
     var url = getShareUrl(name);
-    if(kind === "x" || kind === "copy") url = versionedShareUrl(url);
     var title = shareTitle(name);
     if(kind === "x"){
       window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
@@ -4916,11 +4915,6 @@
     var ctx = b.getAttribute("data-share-ctx") || "profile";
     var name = ctx === "sheet" ? spCurrentName() : profileNameForShare();
     var url = ctx === "sheet" ? spShareUrl() : getShareUrl(name);
-    /* X のカードキャッシュ対策: X投稿とURLコピーでは、保存済み
-       サムネの生成時刻を ?v= として付け、デザイン変更後の共有が
-       古いサムネのままにならないようにする（表示用のURLは
-       きれいなまま変えない）。 */
-    if(kind === "x" || kind === "copy") url = versionedShareUrl(url);
     var text = shareText(name);
     var title = shareTitle(name);
     if(kind === "x"){
@@ -10119,7 +10113,6 @@
     var name = publicProfileName;
     var text = shareText(name);
     var url = getShareUrl(name, publicProfileSlug ? publicProfileSlug : undefined);
-    if(kind === "x" || kind === "copy") url = versionedShareUrl(url, publicProfileSlug);
     var title = shareTitle(name);
     if(kind === "x"){
       window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
@@ -10250,7 +10243,6 @@
       var name = searchProfileName;
       var text = shareText(name);
       var url = getShareUrl(name, searchProfileSlug ? searchProfileSlug : undefined);
-      if(kind === "x" || kind === "copy") url = versionedShareUrl(url, searchProfileSlug);
       var title = shareTitle(name);
       if(kind === "x"){
         window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
@@ -10768,7 +10760,7 @@
   $("spShareSaveImg").addEventListener("click", function(){ drawThumbImage(); });
   $("spShareX").addEventListener("click", function(){
     var name = spCurrentName();
-    var url = versionedShareUrl(spShareUrl());
+    var url = spShareUrl();
     window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText(name)) + (url ? "&url=" + encodeURIComponent(url) : ""), "_blank", "noopener");
   });
   $("spShareLine").addEventListener("click", function(){
@@ -10778,7 +10770,7 @@
     window.open("https://line.me/R/msg/text/?" + encodeURIComponent(url ? text + "\n" + url : text), "_blank", "noopener");
   });
   $("spShareCopyBig").addEventListener("click", function(){
-    var url = versionedShareUrl(spShareUrl());
+    var url = spShareUrl();
     if(url) copyTextToClipboard(url, "URLをコピーしました");
   });
   $("spShareQr").addEventListener("click", function(){
