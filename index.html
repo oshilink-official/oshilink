@@ -7924,6 +7924,32 @@
                れる。 */
             if(typeof row.data.profileSlug !== "string" || !row.data.profileSlug) row.data.profileSlug = slug;
             var rowTime = row.updated_at ? (Date.parse(row.updated_at) || 0) : 0;
+            /* profileKey が一致する端末内エントリは、その行と
+               同一プロフィールの確実な対応。slug 列を正として
+               data 側の profileSlug を寄せ、同じ行を取り込んだ
+               sb-<slug> エントリが別にあれば重複として端末内
+               からだけ除く（サーバー削除は行わない）。運営者が
+               DB 側で slug を付け替えた場合の回復経路。 */
+            var pkey = (typeof row.data.profileKey === "string") ? row.data.profileKey : "";
+            var keyMatch = null;
+            if(pkey){
+              local.forEach(function(en){ if(!keyMatch && en && String(en.id) === pkey) keyMatch = en; });
+            }
+            if(keyMatch){
+              row.data.profileSlug = slug;
+              if((rowTime && rowTime > (keyMatch.updatedAt || 0)) || sbSlugForEntry(keyMatch) !== slug){
+                keyMatch.data = row.data;
+                if(rowTime) keyMatch.updatedAt = rowTime;
+                changed = true;
+              }
+              var dupId = "sb-" + slug.replace(/[^a-zA-Z0-9_-]/g, "");
+              if(dupId !== String(keyMatch.id)){
+                var beforeLen = local.length;
+                local = local.filter(function(en){ return !en || String(en.id) !== dupId; });
+                if(local.length !== beforeLen) changed = true;
+              }
+              return;
+            }
             var match = null;
             local.forEach(function(en){ if(!match && sbSlugForEntry(en) === slug) match = en; });
             if(match){
