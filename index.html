@@ -4177,7 +4177,7 @@
     pv.classList.toggle("pv-dark", state.design === "site");
     if(state.design === "check" || state.design === "simple"){
       var edge = edgeToneHex(acc);
-      var pc = hexRgb(edge);
+      var pc = hexRgb(patternToneHex(acc));
       var darkText = textToneHex(acc);
       if(state.design === "check"){
         var w = pv.clientWidth || 400;
@@ -4251,7 +4251,7 @@
     var c = hexRgb(acc);
     var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
     var edge = edgeToneHex(acc);
-    var pc = hexRgb(edge);
+    var pc = hexRgb(patternToneHex(acc));
     var sit = $("pfDesignSimpleThumb");
     if(sit){
       sit.style.setProperty("--t-acc", acc);
@@ -5323,6 +5323,18 @@
     if(f >= 1) return "#3a1026";
     return mixHex("#ffffff", "#3a1026", f);
   }
+  /* Check-pattern tone: the pattern is decorative (drawn at
+     30% over white), so it does not need the full visibility
+     rebuild the frames use — with the rebuilt mid tone the
+     whole sheet background turned dusty rose for pastel picks.
+     The pattern therefore stays halfway toward the picked
+     color, so the checks follow the color the user chose and
+     only deepen as much as the blend factor asks. */
+  function patternToneHex(hex){
+    var f = lightBlendF(hex);
+    if(f <= 0) return hex;
+    return mixHex(hex, edgeToneHex(hex), f * 0.5);
+  }
   /* Label text tone for light accents: deeper than the edge so
      the item labels stay readable on white. Pale yellows get
      only a small saturation lift, so the labels stay a soft
@@ -5487,7 +5499,7 @@
     var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
     var isLight = lum > 0.82;
     var edge = edgeToneHex(acc);
-    var pc = hexRgb(edge);
+    var pc = hexRgb(patternToneHex(acc));
     var darkText = textToneHex(acc);
     var bandText = bandTextHex(acc);
     /* prototype: thin, pale frames (design-thin-proto) */
@@ -5706,7 +5718,7 @@
     var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
     var isLight = lum > 0.82;
     var edge = edgeToneHex(acc);
-    var pc = hexRgb(edge);
+    var pc = hexRgb(patternToneHex(acc));
     var darkText = textToneHex(acc);
     var bandText = bandTextHex(acc);
     /* prototype: thin, pale frames (design-thin-proto) */
@@ -9744,7 +9756,7 @@
     el.classList.toggle("pv-dark", d === "site");
     if(d === "check" || d === "simple"){
       var edge = edgeToneHex(acc);
-      var pc = hexRgb(edge);
+      var pc = hexRgb(patternToneHex(acc));
       var darkText = textToneHex(acc);
       if(d === "check"){
         var w = el.clientWidth || 400;
