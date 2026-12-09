@@ -1589,9 +1589,9 @@
           </div>
         </section>
 
-        <section class="fcard" aria-label="共有リンク">
-          <h2>共有リンク</h2>
-          <p class="sub">この推しプロフィールの共有用リンクです。リンクを開くとプロフィールが表示され、SNSに貼ると布教シートがサムネイルとして表示されます。</p>
+        <section class="fcard" aria-label="共有する">
+          <h2>共有する</h2>
+          <p class="sub">あなたの推しプロフィールを、そのままSNSで共有できます。</p>
           <div id="profileFormShareBox"></div>
         </section>
 
@@ -4913,6 +4913,8 @@
     if(!t || !t.closest) return;
     var g = t.closest("[data-goto-slug]");
     if(g){ gotoProfileSlugField(); return; }
+    var si = t.closest("[data-save-sheet-img]");
+    if(si){ drawThumbImage(); return; }
     var b = t.closest("[data-share-link]");
     if(!b) return;
     var kind = b.getAttribute("data-share-link");
@@ -7303,6 +7305,33 @@
     }
     return shareGuidanceHtml(st);
   }
+  /* プロフィール入力画面の共有欄の中身。布教シート側の
+     「共有する」（STEP 5）と並びをそろえる: URL欄＋大きな
+     コピーボタン＋共有ボタン（QR／画像を保存／X／LINE／
+     その他）。URL系ボタンは data-share-link の委譲ハンドラ、
+     「画像を保存」は data-save-sheet-img の委譲ハンドラが
+     処理する。ID未確定の間はシート側と同じく案内文だけを
+     出し、「画像を保存」だけは常に出す。 */
+  function profileFormShareHtml(st, url){
+    var saveImgBtn = '<button type="button" class="share-btn wide primary-share" data-save-sheet-img>' + IC.download + '画像を保存</button>';
+    if(st.mode === "saved" && url){
+      return '<p class="share-url"><b>推しプロフィールのURL</b>' + esc(url) + '</p>'
+        + '<div class="save-action save-action--share">'
+        + '<button type="button" class="btn-save" data-share-link="copy" data-share-ctx="profile">' + IC.copy + 'URLをコピー</button>'
+        + '</div>'
+        + '<div class="share-row">'
+        + '<button type="button" class="share-btn" data-share-link="qr" data-share-ctx="profile">' + IC.qr + 'QRコード</button>'
+        + saveImgBtn
+        + '<button type="button" class="share-btn" data-share-link="x" data-share-ctx="profile">' + IC.x + 'Xでポスト</button>'
+        + '<button type="button" class="share-btn" data-share-link="line" data-share-ctx="profile">' + IC.line + 'LINEで送る</button>'
+        + '<button type="button" class="share-btn wide" data-share-link="other" data-share-ctx="profile">' + IC.share + 'その他のアプリで共有</button>'
+        + '</div>'
+        + '<p class="share-tagline">' + SITE_HASHTAG + '</p>'
+        + '<p class="share-note">共有先のSNSやアプリの仕様により、プレビューの表示内容が異なる場合があります。</p>';
+    }
+    return shareGuidanceHtml(st)
+      + '<div class="share-row">' + saveImgBtn + '</div>';
+  }
   /* プロフィール入力画面（ID欄の真下）の共有欄を描き直す。
      ID入力・保存のたびに状態が変わるので、編集系の再描画
      （renderPreview / renderSharePage / 保存処理）から呼ばれる。 */
@@ -7311,7 +7340,7 @@
     if(!box) return;
     var st = shareLinkState();
     var url = st.mode === "saved" ? getShareUrl(profileNameForShare()) : "";
-    box.innerHTML = shareBoxHtml(st, url, "profile");
+    box.innerHTML = profileFormShareHtml(st, url);
   }
   /* 編集画面シートタブの「プレビュー」側の共有欄を描き直す。
      表示するURLはシートの共有ステップとそろえ、ボタン側の
