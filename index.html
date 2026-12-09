@@ -4176,10 +4176,9 @@
     pv.classList.toggle("pv-simple", state.design === "simple");
     pv.classList.toggle("pv-dark", state.design === "site");
     if(state.design === "check" || state.design === "simple"){
-      var isLight = lum > 0.82;
-      var edge = isLight ? lightEdgeHex(acc) : acc;
-      var pc = isLight ? hexRgb(edge) : c;
-      var darkText = isLight ? lightTextHex(acc) : darkerHex(acc, 0.66);
+      var edge = edgeToneHex(acc);
+      var pc = hexRgb(edge);
+      var darkText = textToneHex(acc);
       if(state.design === "check"){
         var w = pv.clientWidth || 400;
         var tile = Math.max(6, w / 38);
@@ -4196,7 +4195,7 @@
       pv.style.setProperty("--pv-accent", acc);
       pv.style.setProperty("--pv-edge", edge);
       pv.style.setProperty("--pv-darktext", darkText);
-      pv.style.setProperty("--pv-band-text", isLight ? "#3a1026" : "#ffffff");
+      pv.style.setProperty("--pv-band-text", bandTextHex(acc));
       pv.style.setProperty("--text", "#3a1026");
       pv.style.setProperty("--dim", "#6b4356");
       pv.style.setProperty("--faint", darkText);
@@ -4251,8 +4250,8 @@
     var acc = state.designColor || "#ef6aa5";
     var c = hexRgb(acc);
     var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
-    var edge = lum > 0.82 ? lightEdgeHex(acc) : acc;
-    var pc = lum > 0.82 ? hexRgb(edge) : c;
+    var edge = edgeToneHex(acc);
+    var pc = hexRgb(edge);
     var sit = $("pfDesignSimpleThumb");
     if(sit){
       sit.style.setProperty("--t-acc", acc);
@@ -5198,7 +5197,15 @@
     else if(h < 300){ r1 = xx; b1 = cc; }
     else { r1 = cc; b1 = xx; }
     function ch(v){ var s = Math.round(Math.max(0, Math.min(255, v))).toString(16); return s.length < 2 ? "0" + s : s; }
-    return "#" + ch(r1 + mm) + ch(g1 + mm) + ch(b1 + mm);
+    var reb = "#" + ch(r1 + mm) + ch(g1 + mm) + ch(b1 + mm);
+    /* Near-achromatic tints (sv just above 0.05) used to snap
+       from the gray RGB darkening straight to the saturated
+       rebuild; ramp between the two across sv 0.05..0.13 so
+       dragging toward white fades the tone out gradually.
+       Established palette colors all sit well above sv 0.13
+       and are unaffected. */
+    if(sv < 0.13) return mixHex(darkerHex(hex, achroF), reb, (sv - 0.05) / 0.08);
+    return reb;
   }
   /* HSV parts of a color: { h: 0..360, s: 0..1, v: 0..1 }. */
   function hexHsv(hex){
@@ -5279,6 +5286,42 @@
     var reb = lightToneHex(hex, 0.82, 0.50, 0.5);
     if(t === 1) return reb;
     return mixHex(paleToneHex(hex, 0.94, 0), reb, t);
+  }
+  /* Blend factor for the light-accent derivation. The derived
+     edge / text tones used to snap at lum 0.82 (the accent itself
+     on one side, the HSV-rebuilt mid tone on the other), which
+     read as a sudden dusty jump when dragging the color picker
+     across the cutoff (e.g. #fdb6d5 -> #f6c3d9). The factor now
+     ramps smoothly (smoothstep) across lum 0.78..0.86 and the
+     tone helpers below mix the two derivations, so the change
+     is a gradient. Outside the band the results are exactly the
+     old ones. */
+  function lightBlendF(hex){
+    var c = hexRgb(hex);
+    var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+    if(lum <= 0.78) return 0;
+    if(lum >= 0.86) return 1;
+    var t = (lum - 0.78) / 0.08;
+    return t * t * (3 - 2 * t);
+  }
+  function edgeToneHex(hex){
+    var f = lightBlendF(hex);
+    if(f <= 0) return hex;
+    if(f >= 1) return lightEdgeHex(hex);
+    return mixHex(hex, lightEdgeHex(hex), f);
+  }
+  function textToneHex(hex){
+    var f = lightBlendF(hex);
+    var base = darkerHex(hex, 0.66);
+    if(f <= 0) return base;
+    if(f >= 1) return lightTextHex(hex);
+    return mixHex(base, lightTextHex(hex), f);
+  }
+  function bandTextHex(hex){
+    var f = lightBlendF(hex);
+    if(f <= 0) return "#ffffff";
+    if(f >= 1) return "#3a1026";
+    return mixHex("#ffffff", "#3a1026", f);
   }
   /* Label text tone for light accents: deeper than the edge so
      the item labels stay readable on white. Pale yellows get
@@ -5443,10 +5486,10 @@
        band, so every part of the thumbnail stays visible. */
     var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
     var isLight = lum > 0.82;
-    var edge = isLight ? lightEdgeHex(acc) : acc;
-    var pc = isLight ? hexRgb(edge) : c;
-    var darkText = isLight ? lightTextHex(acc) : dark;
-    var bandText = isLight ? "#3a1026" : "#ffffff";
+    var edge = edgeToneHex(acc);
+    var pc = hexRgb(edge);
+    var darkText = textToneHex(acc);
+    var bandText = bandTextHex(acc);
     /* prototype: thin, pale frames (design-thin-proto) */
     var pale = lightenHex(edge, 0.58);
     var frameCol = site ? "rgba(" + c.r + "," + c.g + "," + c.b + ",.55)" : pale;
@@ -5662,10 +5705,10 @@
     var light = lightenHex(acc, 0.35);
     var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
     var isLight = lum > 0.82;
-    var edge = isLight ? lightEdgeHex(acc) : acc;
-    var pc = isLight ? hexRgb(edge) : c;
-    var darkText = isLight ? lightTextHex(acc) : dark;
-    var bandText = isLight ? "#3a1026" : "#ffffff";
+    var edge = edgeToneHex(acc);
+    var pc = hexRgb(edge);
+    var darkText = textToneHex(acc);
+    var bandText = bandTextHex(acc);
     /* prototype: thin, pale frames (design-thin-proto) */
     var pale = lightenHex(edge, 0.58);
     var frameW = 2.5;
@@ -9700,10 +9743,9 @@
     el.classList.toggle("pv-simple", d === "simple");
     el.classList.toggle("pv-dark", d === "site");
     if(d === "check" || d === "simple"){
-      var isLight = lum > 0.82;
-      var edge = isLight ? lightEdgeHex(acc) : acc;
-      var pc = isLight ? hexRgb(edge) : c;
-      var darkText = isLight ? lightTextHex(acc) : darkerHex(acc, 0.66);
+      var edge = edgeToneHex(acc);
+      var pc = hexRgb(edge);
+      var darkText = textToneHex(acc);
       if(d === "check"){
         var w = el.clientWidth || 400;
         var tile = Math.max(6, w / 38);
@@ -9720,7 +9762,7 @@
       el.style.setProperty("--pv-accent", acc);
       el.style.setProperty("--pv-edge", edge);
       el.style.setProperty("--pv-darktext", darkText);
-      el.style.setProperty("--pv-band-text", isLight ? "#3a1026" : "#ffffff");
+      el.style.setProperty("--pv-band-text", bandTextHex(acc));
       el.style.setProperty("--text", "#3a1026");
       el.style.setProperty("--dim", "#6b4356");
       el.style.setProperty("--faint", darkText);
