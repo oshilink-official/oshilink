@@ -9722,11 +9722,11 @@
       dot.style.background = withColor ? withColor.colorHex : "#ffffff";
     }
     if(!all.length){
-      box.innerHTML = '<div class="mypage-empty"><p>保存されたプロフィールはまだありません</p><p class="mypage-empty-sub">プロフィールを作成して「保存する」を押すと、その推しが検索できるようになります。</p></div>';
+      box.innerHTML = '<div class="mypage-empty"><p>まだ公開中の推しページがありません</p><p class="mypage-empty-sub">最初の1ページを作ってみませんか？</p><button type="button" class="btn-create" data-mp-create-profile style="margin-top:12px">＋ プロフィールを作る</button></div>';
       return;
     }
     if(!results.length){
-      box.innerHTML = '<div class="mypage-empty"><p>条件に合う推しが見つかりませんでした</p><p class="mypage-empty-sub">条件を1つ減らしたり、年だけ・月だけ・日だけのようにゆるめると見つかりやすくなります。</p></div>';
+      box.innerHTML = '<div class="mypage-empty"><p>この推しのページはまだないみたい</p><p class="mypage-empty-sub">作って、最初の1人になろう。条件をゆるめると見つかることもあるよ。</p><button type="button" class="btn-create" data-mp-create-profile style="margin-top:12px">＋ プロフィールを作る</button></div>';
       return;
     }
     var grid = "";
